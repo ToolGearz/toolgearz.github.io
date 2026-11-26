@@ -1,6 +1,7 @@
 ---
 import { tools } from '../data/tools';
 import type { ToolGuideContent } from '../data/tool-guides';
+import { getToolPath } from '../utils/tool-url';
 
 interface Props {
   toolId: string;
@@ -85,7 +86,7 @@ const faqSchema = {
       {relatedTools.map((relatedTool) => (
         <li>
           <a
-            href={`/tools/${relatedTool.id}`}
+            href={getToolPath(relatedTool.id)}
             class="inline-flex rounded-full border border-indigo-200 bg-white px-4 py-2 text-sm font-bold text-indigo-900 hover:border-indigo-500 hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-700 focus-visible:ring-offset-2"
           >
             {relatedTool.title}

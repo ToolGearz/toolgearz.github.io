@@ -38,13 +38,13 @@ const faqSchema = {
 <Layout
   title="CSV ↔ JSON Converter | ToolGearz"
   description="Convert CSV to JSON and JSON to CSV in your browser. Supports quoted commas, multiline fields, comma, semicolon, and tab delimiters."
-  url="/tools/csv-json-converter"
+  url="/csv-json-converter/"
   analytics={false}
 >
   <Navbar />
   <main class="mx-auto w-[min(1000px,calc(100%-2rem))] pb-12">
     <header class="py-12 sm:py-16">
-      <a href="/tools" class="text-sm font-bold text-indigo-800 hover:text-indigo-950">← All tools</a>
+      <a href="/free-online-tools/" class="text-sm font-bold text-indigo-800 hover:text-indigo-950">← All tools</a>
       <p class="mb-2 mt-7 text-xs font-extrabold uppercase tracking-[0.16em] text-indigo-800">Converters &amp; text tools · Runs in your browser</p>
       <h1 class="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">CSV ↔ JSON Converter</h1>
       <p class="mt-3 max-w-2xl leading-7 text-slate-600">Convert tabular CSV data and arrays of JSON objects locally. Quoted fields, multiline values, and common delimiter choices are supported.</p>
@@ -112,7 +112,7 @@ const faqSchema = {
       <section>
         <h2 class="text-xl font-extrabold text-slate-950">Common uses and data considerations</h2>
         <p>Developers can use CSV-to-JSON to prepare small fixtures, inspect a spreadsheet export, or create sample records for a local project. JSON-to-CSV is useful for reviewing a list of similarly shaped objects in a spreadsheet or sharing a simple tabular extract. Semicolon-separated files are common in some regional spreadsheet settings, while tab-delimited text is convenient for copying rows between applications. The selected delimiter is respected inside and outside quoted fields according to CSV quoting rules.</p>
-        <p>Before importing converted data into a production system, review headers, row counts, character encodings, and any application-specific expectations. CSV does not preserve nested object types, and this tool serializes nested JSON values as JSON text inside a CSV cell. Large datasets are better handled by a dedicated streaming or command-line process. No input or output is uploaded or saved by this page. For related tasks, try the <a class="font-bold underline" href="/tools/json-formatter">JSON Formatter</a>, <a class="font-bold underline" href="/tools/json-to-ts">JSON to TypeScript Generator</a>, or <a class="font-bold underline" href="/tools/text-formatter">Text Formatter</a>.</p>
+        <p>Before importing converted data into a production system, review headers, row counts, character encodings, and any application-specific expectations. CSV does not preserve nested object types, and this tool serializes nested JSON values as JSON text inside a CSV cell. Large datasets are better handled by a dedicated streaming or command-line process. No input or output is uploaded or saved by this page. For related tasks, try the <a class="font-bold underline" href="/clean-json-prettifier-and-minifier/">JSON Formatter</a>, <a class="font-bold underline" href="/json-to-typescript-interface-generator/">JSON to TypeScript Generator</a>, or <a class="font-bold underline" href="/text-case-and-url-slug-converter/">Text Formatter</a>.</p>
       </section>
       <section aria-labelledby="csv-faq-heading">
         <h2 id="csv-faq-heading" class="text-2xl font-extrabold text-slate-950">Frequently asked questions</h2>
@@ -129,9 +129,9 @@ const faqSchema = {
     <section class="mt-8 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7" aria-labelledby="csv-related-heading">
       <h2 id="csv-related-heading" class="text-xl font-extrabold text-slate-950">Related developer tools</h2>
       <div class="grid gap-3 sm:grid-cols-3">
-        <a class="rounded-2xl border border-slate-200 p-4 font-bold text-indigo-800 hover:border-indigo-400" href="/tools/json-formatter">JSON Formatter</a>
-        <a class="rounded-2xl border border-slate-200 p-4 font-bold text-indigo-800 hover:border-indigo-400" href="/tools/json-to-ts">JSON to TypeScript</a>
-        <a class="rounded-2xl border border-slate-200 p-4 font-bold text-indigo-800 hover:border-indigo-400" href="/tools/text-formatter">Text Formatter</a>
+        <a class="rounded-2xl border border-slate-200 p-4 font-bold text-indigo-800 hover:border-indigo-400" href="/clean-json-prettifier-and-minifier/">JSON Formatter</a>
+        <a class="rounded-2xl border border-slate-200 p-4 font-bold text-indigo-800 hover:border-indigo-400" href="/json-to-typescript-interface-generator/">JSON to TypeScript</a>
+        <a class="rounded-2xl border border-slate-200 p-4 font-bold text-indigo-800 hover:border-indigo-400" href="/text-case-and-url-slug-converter/">Text Formatter</a>
       </div>
     </section>
     <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />

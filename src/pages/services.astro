@@ -9,7 +9,7 @@ import { servicePages, siteConfig } from '../data/site';
 export const prerender = true;
 ---
 
-<Layout title="Services | ToolGearz" description="Explore digital services including web design, SEO, Shopify development, conversion improvements, and content strategy." url="/services">
+<Layout title="Services | ToolGearz" description="Explore digital services including web design, SEO, Shopify development, conversion improvements, and content strategy." url="/services/">
   <Navbar />
   <main>
     <section class="page-top">
@@ -26,7 +26,7 @@ export const prerender = true;
             <span class="tag">{service.title}</span>
             <h3>{service.title}</h3>
             <p>{service.summary}</p>
-            <a href={`/services/${service.slug}`}>Explore service →</a>
+            <a href={`/services/${service.slug}/`}>Explore service →</a>
           </article>
         ))}
       </div>
@@ -46,7 +46,7 @@ export const prerender = true;
       </div>
     </section>
 
-    <ContactCta title="Need help choosing the right service?" href="/contact" />
+    <ContactCta title="Need help choosing the right service?" href="/contact/" />
   </main>
   <Footer />
 </Layout>

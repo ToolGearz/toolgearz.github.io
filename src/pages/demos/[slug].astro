@@ -53,7 +53,7 @@ const demoContent: Record<string, { title: string; subtitle: string; brand: stri
 const content = demoContent[demo.slug] ?? demoContent['local-business'];
 ---
 
-<Layout title={`${content.title} Demo | ToolGearz`} description={content.intro} url={`/demos/${demo.slug}`}>
+<Layout title={`${content.title} Demo | ToolGearz`} description={content.intro} url={`/demos/${demo.slug}/`}>
   <Navbar />
   <main class="demo-page">
     <div class="demo-header">
@@ -62,7 +62,7 @@ const content = demoContent[demo.slug] ?? demoContent['local-business'];
         <h1>{content.title}</h1>
         <p>{content.subtitle}</p>
       </div>
-      <a class="button" href="/contact">{content.cta}</a>
+      <a class="button" href="/contact/">{content.cta}</a>
     </div>
 
     {demo.slug === 'local-business' && (
@@ -81,7 +81,7 @@ const content = demoContent[demo.slug] ?? demoContent['local-business'];
             <a href="#reviews">Reviews</a>
             <a href="#contact">Contact</a>
           </nav>
-          <a class="quote-btn" href="/contact">Book a consultation</a>
+          <a class="quote-btn" href="/contact/">Book a consultation</a>
         </header>
 
         <section class="hero-panel">
@@ -90,7 +90,7 @@ const content = demoContent[demo.slug] ?? demoContent['local-business'];
             <h2>Reliable care and property help for busy households.</h2>
             <p>From ongoing home support to practical maintenance tasks, we make everyday life easier with dependable service and transparent communication.</p>
             <div class="hero-actions">
-              <a class="button" href="/contact">Request a quote</a>
+              <a class="button" href="/contact/">Request a quote</a>
               <a class="button secondary" href="#services">See services</a>
             </div>
           </div>
@@ -140,7 +140,7 @@ const content = demoContent[demo.slug] ?? demoContent['local-business'];
             <p class="eyebrow">Contact</p>
             <h3>Let’s talk about your next project.</h3>
           </div>
-          <a class="button" href="/contact">Request a consultation</a>
+          <a class="button" href="/contact/">Request a consultation</a>
         </section>
       </div>
     )}
@@ -236,7 +236,7 @@ const content = demoContent[demo.slug] ?? demoContent['local-business'];
             <p class="eyebrow">About Aster & Pine</p>
             <h3>Thoughtful pieces for slower, more intentional living.</h3>
           </div>
-          <a class="button" href="/contact">Request a similar store</a>
+          <a class="button" href="/contact/">Request a similar store</a>
         </section>
       </div>
     )}
@@ -249,7 +249,7 @@ const content = demoContent[demo.slug] ?? demoContent['local-business'];
             <h2>Meet the bottle that makes focus feel easier.</h2>
             <p>Luma Flow combines durable materials, calming design, and a daily-use system that helps people build consistent routines without extra clutter.</p>
             <div class="hero-actions">
-              <a class="button" href="/contact">Buy now</a>
+              <a class="button" href="/contact/">Buy now</a>
               <a class="button secondary" href="#features">See features</a>
             </div>
             <div class="stat-row">
@@ -390,7 +390,7 @@ const content = demoContent[demo.slug] ?? demoContent['local-business'];
 
     <div class="demo-footer">
       <p>Demo project only. This concept is a fictional example for portfolio and design exploration.</p>
-      <a class="button" href="/contact">Request a similar project</a>
+      <a class="button" href="/contact/">Request a similar project</a>
     </div>
   </main>
   <Footer />

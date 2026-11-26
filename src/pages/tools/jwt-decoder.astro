@@ -38,13 +38,13 @@ const faqSchema = {
 <Layout
   title="JWT Decoder & Inspector | ToolGearz"
   description="Decode JWT headers, payloads, and exp, iat, and nbf timestamps locally. Inspect a token safely in your browser; signatures are not verified."
-  url="/tools/jwt-decoder"
+  url="/jwt-decoder-and-inspector/"
   analytics={false}
 >
   <Navbar />
   <main class="mx-auto w-[min(1000px,calc(100%-2rem))] pb-12">
     <header class="py-12 sm:py-16">
-      <a href="/tools" class="text-sm font-bold text-indigo-800 hover:text-indigo-950">← All tools</a>
+      <a href="/free-online-tools/" class="text-sm font-bold text-indigo-800 hover:text-indigo-950">← All tools</a>
       <p class="mb-2 mt-7 text-xs font-extrabold uppercase tracking-[0.16em] text-indigo-800">Design &amp; developer tools · Runs in your browser</p>
       <h1 class="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">JWT Decoder &amp; Inspector</h1>
       <p class="mt-3 max-w-2xl leading-7 text-slate-600">Decode a JSON Web Token’s header and payload, inspect common time claims, and copy each token section. Processing stays in your browser.</p>
@@ -106,7 +106,7 @@ const faqSchema = {
       <section>
         <h2 class="text-xl font-extrabold text-slate-950">Security limits and common uses</h2>
         <p>Decoding is not verification. Anyone can create a string with readable header and payload sections, and changing a signed token’s contents invalidates its signature. This page does not verify signatures, check keys, validate issuer or audience, enforce application rules, or prove that claims are true. Never grant access based only on what a decoded token says. The service that consumes a token must verify its signature and validate the claims it relies on. JWT payloads are encoded, not encrypted, so do not put secrets in them unless a separate encryption layer is used.</p>
-        <p>Developers commonly use a decoder to inspect a development token, check a timestamp claim, or troubleshoot claim serialization. Avoid pasting production credentials into shared or public devices, and do not share screenshots containing sensitive claims. For related browser utilities, see the <a class="font-bold underline" href="/tools/base64-encoder-decoder">Base64 Encoder &amp; Decoder</a>, <a class="font-bold underline" href="/tools/hash-generator">Hash Generator</a>, or <a class="font-bold underline" href="/tools/json-formatter">JSON Formatter</a>.</p>
+        <p>Developers commonly use a decoder to inspect a development token, check a timestamp claim, or troubleshoot claim serialization. Avoid pasting production credentials into shared or public devices, and do not share screenshots containing sensitive claims. For related browser utilities, see the <a class="font-bold underline" href="/base64-encoder-and-decoder/">Base64 Encoder &amp; Decoder</a>, <a class="font-bold underline" href="/md5-sha-256-and-sha-512-hash-generator/">Hash Generator</a>, or <a class="font-bold underline" href="/clean-json-prettifier-and-minifier/">JSON Formatter</a>.</p>
       </section>
       <section aria-labelledby="jwt-faq-heading">
         <h2 id="jwt-faq-heading" class="text-2xl font-extrabold text-slate-950">Frequently asked questions</h2>
@@ -123,9 +123,9 @@ const faqSchema = {
     <section class="mt-8 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7" aria-labelledby="jwt-related-heading">
       <h2 id="jwt-related-heading" class="text-xl font-extrabold text-slate-950">Related developer tools</h2>
       <div class="grid gap-3 sm:grid-cols-3">
-        <a class="rounded-2xl border border-slate-200 p-4 font-bold text-indigo-800 hover:border-indigo-400" href="/tools/base64-encoder-decoder">Base64 Encoder &amp; Decoder</a>
-        <a class="rounded-2xl border border-slate-200 p-4 font-bold text-indigo-800 hover:border-indigo-400" href="/tools/hash-generator">Hash Generator</a>
-        <a class="rounded-2xl border border-slate-200 p-4 font-bold text-indigo-800 hover:border-indigo-400" href="/tools/json-formatter">JSON Formatter</a>
+        <a class="rounded-2xl border border-slate-200 p-4 font-bold text-indigo-800 hover:border-indigo-400" href="/base64-encoder-and-decoder/">Base64 Encoder &amp; Decoder</a>
+        <a class="rounded-2xl border border-slate-200 p-4 font-bold text-indigo-800 hover:border-indigo-400" href="/md5-sha-256-and-sha-512-hash-generator/">Hash Generator</a>
+        <a class="rounded-2xl border border-slate-200 p-4 font-bold text-indigo-800 hover:border-indigo-400" href="/clean-json-prettifier-and-minifier/">JSON Formatter</a>
       </div>
     </section>
     <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />

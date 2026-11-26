@@ -2,32 +2,39 @@
 import { siteConfig } from '../data/site';
 import Analytics from '../components/Analytics.astro';
 import { getToolSeo } from '../data/tool-seo';
+import { getToolIdBySlug, isImageCompressorVariantSlug } from '../utils/tool-url';
 
 const {
   title = 'ToolGearz | Free Online Tools & Utilities',
   description = 'Free browser-based tools for text conversion, coding, CSS, image compression, and productivity.',
-  url = '/',
+  url = Astro.url.pathname,
   image = '/images/og-default.png',
   analytics = true,
 } = Astro.props;
 
 const siteUrl = Astro.site?.origin ?? new URL(siteConfig.domain).origin;
 const socialImage = new URL(image, siteUrl).href;
-const canonical = new URL(Astro.url.pathname, siteUrl).href;
-const toolPath = Astro.url.pathname.match(/^\/tools\/([^/]+)\/?$/);
-const toolMetadata = toolPath ? getToolSeo(toolPath[1]) : null;
+const canonicalUrl = new URL(url, siteUrl);
+const canonicalSourcePath = canonicalUrl.pathname;
+const canonicalPath = canonicalSourcePath === '/'
+  ? '/'
+  : `/${canonicalSourcePath.split('/').filter(Boolean).map((part) => part.toLowerCase()).join('/')}/`;
+const canonical = new URL(canonicalPath, siteUrl).href;
+const pageSlug = canonicalPath.split('/').filter(Boolean)[0] ?? '';
+const toolId = getToolIdBySlug(pageSlug);
+const toolMetadata = toolId ? getToolSeo(toolId) : null;
 const brandSuffix = `| ${siteConfig.siteName}`;
 const requestedTitle = String(toolMetadata?.title ?? title).trim();
 const pageTitle = requestedTitle.toLowerCase().endsWith(brandSuffix.toLowerCase())
   ? requestedTitle
   : `${requestedTitle} ${brandSuffix}`;
 const pageDescription = String(toolMetadata?.description ?? description).trim();
-const isToolPage = /^\/tools\/[^/]+(?:\/[^/]+)?\/?$/.test(Astro.url.pathname);
+const isToolPage = Boolean(toolId || isImageCompressorVariantSlug(pageSlug));
 const websiteSchema = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: siteConfig.siteName,
-  url: siteUrl,
+  url: new URL('/', siteUrl).href,
   description: siteConfig.baseDescription,
 };
 const webApplicationSchema = isToolPage

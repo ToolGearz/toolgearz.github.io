@@ -13,7 +13,7 @@ export function getStaticPaths() {
 const { service } = Astro.props;
 ---
 
-<Layout title={`${service.title} | ToolGearz`} description={service.summary} url={`/services/${service.slug}`}>
+<Layout title={`${service.title} | ToolGearz`} description={service.summary} url={`/services/${service.slug}/`}>
   <Navbar />
   <main>
     <section class="page-top">
@@ -66,9 +66,9 @@ const { service } = Astro.props;
     <section class="section-shell related-links">
       <p class="eyebrow">Next steps</p>
       <div class="related-grid">
-        <a href="/tools" class="panel-link">Explore free tools</a>
-        <a href="/services" class="panel-link">Browse services</a>
-        <a href="/contact" class="panel-link accent">Request a project quote</a>
+        <a href="/free-online-tools/" class="panel-link">Explore free tools</a>
+        <a href="/services/" class="panel-link">Browse services</a>
+        <a href="/contact/" class="panel-link accent">Request a project quote</a>
       </div>
     </section>
   </main>

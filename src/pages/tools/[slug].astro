@@ -5,6 +5,7 @@ import Footer from '../../components/Footer.astro';
 import ToolGuide from '../../components/ToolGuide.astro';
 import { tools, type Tool } from '../../data/tools';
 import { toolGuides } from '../../data/tool-guides';
+import { getToolPath } from '../../utils/tool-url';
 import '../../styles/global.css';
 
 export const prerender = true;
@@ -50,7 +51,7 @@ if (!guide) {
 <Layout
   title={`${tool.title} | ToolGearz`}
   description={tool.description}
-  url={`/tools/${tool.id}`}
+  url={getToolPath(tool.id)}
 >
   <Navbar />
   <main class="mx-auto w-[min(900px,calc(100%-2rem))] pb-12">
@@ -279,7 +280,7 @@ if (!guide) {
 
         {tool.type === 'ai' && (
           <p class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm leading-6 text-amber-950" role="status">
-            AI generation is unavailable on this static GitHub Pages site. Browser-based tools remain available from the <a class="font-bold underline" href="/tools">tools directory</a>.
+            AI generation is unavailable on this static site. Browser-based tools remain available from the <a class="font-bold underline" href="/free-online-tools/">tools directory</a>.
           </p>
         )}
         <ToolGuide toolId={tool.id} guide={guide} />

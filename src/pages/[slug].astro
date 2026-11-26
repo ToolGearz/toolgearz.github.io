@@ -1,0 +1,84 @@
+---
+import ColorConverterPage from './tools/color-converter.astro';
+import CronParserPage from './tools/cron-parser.astro';
+import CssBoxShadowGeneratorPage from './tools/css-box-shadow-generator.astro';
+import CssGradientGeneratorPage from './tools/css-gradient-generator.astro';
+import CssMinifierPage from './tools/css-minifier.astro';
+import CsvJsonConverterPage from './tools/csv-json-converter.astro';
+import DiffCheckerPage from './tools/diff-checker.astro';
+import HashGeneratorPage from './tools/hash-generator.astro';
+import HtmlEncoderDecoderPage from './tools/html-encoder-decoder.astro';
+import HtmlMinifierPage from './tools/html-minifier.astro';
+import ImageCompressorPage from './tools/image-compressor.astro';
+import JsonFormatterPage from './tools/json-formatter.astro';
+import JsonToTsPage from './tools/json-to-ts.astro';
+import JwtDecoderPage from './tools/jwt-decoder.astro';
+import PasswordGeneratorPage from './tools/password-generator.astro';
+import RegexTesterPage from './tools/regex-tester.astro';
+import SvgFormatterPage from './tools/svg-formatter.astro';
+import TextFormatterPage from './tools/text-formatter.astro';
+import TextToSpeechPage from './tools/text-to-speech.astro';
+import UrlEncoderDecoderPage from './tools/url-encoder-decoder.astro';
+import UuidGeneratorPage from './tools/uuid-generator.astro';
+import GenericToolPage from './tools/[slug].astro';
+import ImageCompressorVariantPage from './tools/image-compressor/[variant].astro';
+import { tools, type Tool } from '../data/tools';
+import { imageCompressorVariants, type ImageCompressorVariant } from '../data/variants/image-compressor';
+import { getImageCompressorVariantSlug, getToolSlug } from '../utils/tool-url';
+
+const dedicatedToolPages = {
+  'color-converter': ColorConverterPage,
+  'cron-parser': CronParserPage,
+  'css-box-shadow-generator': CssBoxShadowGeneratorPage,
+  'css-gradient-generator': CssGradientGeneratorPage,
+  'css-minifier': CssMinifierPage,
+  'csv-json-converter': CsvJsonConverterPage,
+  'diff-checker': DiffCheckerPage,
+  'hash-generator': HashGeneratorPage,
+  'html-encoder-decoder': HtmlEncoderDecoderPage,
+  'html-minifier': HtmlMinifierPage,
+  'image-compressor': ImageCompressorPage,
+  'json-formatter': JsonFormatterPage,
+  'json-to-ts': JsonToTsPage,
+  'jwt-decoder': JwtDecoderPage,
+  'password-generator': PasswordGeneratorPage,
+  'regex-tester': RegexTesterPage,
+  'svg-formatter': SvgFormatterPage,
+  'text-formatter': TextFormatterPage,
+  'text-to-speech': TextToSpeechPage,
+  'url-encoder-decoder': UrlEncoderDecoderPage,
+  'uuid-generator': UuidGeneratorPage,
+};
+
+type ToolRoute = { kind: 'tool'; tool: Tool };
+type VariantRoute = { kind: 'variant'; variant: ImageCompressorVariant };
+
+export function getStaticPaths() {
+  const routes = [
+    ...tools.map((tool) => ({
+      params: { slug: getToolSlug(tool.id) },
+      props: { kind: 'tool', tool },
+    })),
+    ...imageCompressorVariants.map((variant) => ({
+      params: { slug: getImageCompressorVariantSlug(variant) },
+      props: { kind: 'variant', variant },
+    })),
+  ];
+  const slugs = routes.map(({ params }) => params.slug);
+  if (new Set(slugs).size !== slugs.length) {
+    throw new Error('Tool and image-compressor page slugs must be unique.');
+  }
+  return routes;
+}
+
+const route = Astro.props as ToolRoute | VariantRoute;
+const ToolPage = route.kind === 'tool' ? dedicatedToolPages[route.tool.id as keyof typeof dedicatedToolPages] : undefined;
+---
+
+{route.kind === 'variant' ? (
+  <ImageCompressorVariantPage variant={route.variant} />
+) : ToolPage ? (
+  <ToolPage />
+) : (
+  <GenericToolPage tool={route.tool} />
+)}

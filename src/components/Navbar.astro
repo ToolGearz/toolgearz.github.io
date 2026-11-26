@@ -1,6 +1,7 @@
 ---
 import { navItems } from '../data/site';
 import { newestTools } from '../data/tools';
+import { getToolPath } from '../utils/tool-url';
 
 const { pathname } = Astro.url;
 const isActive = (href: string) => {
@@ -29,13 +30,13 @@ const isActive = (href: string) => {
       <div class="nav-links">
         {navItems.map((link) =>
           link.label === 'Tools' ? (
-            <details class:list={['tools-menu', 'primary-tools-menu', pathname.startsWith('/tools') || pathname === '/' ? 'active' : '']}>
+            <details class:list={['tools-menu', 'primary-tools-menu', pathname.startsWith('/free-online-tools/') || pathname === '/' || newestTools.some((tool) => pathname === getToolPath(tool.id)) ? 'active' : '']}>
               <summary>Tools</summary>
               <div class="tools-menu-panel primary-tools-menu-panel">
-                <a class="all-tools-menu-link" href="/tools">All Tools <span>{newestTools.length}</span></a>
+              <a class="all-tools-menu-link" href="/free-online-tools/">All Tools <span>{newestTools.length}</span></a>
                 <div class="tools-menu-divider" aria-hidden="true"></div>
                 {newestTools.map((tool) => (
-                  <a href={`/tools/${tool.id}`} aria-current={pathname === `/tools/${tool.id}` ? 'page' : undefined}>
+                  <a href={getToolPath(tool.id)} aria-current={pathname === getToolPath(tool.id) ? 'page' : undefined}>
                     {tool.title}
                   </a>
                 ))}
@@ -48,17 +49,17 @@ const isActive = (href: string) => {
         <details class="tools-menu">
           <summary>Quick tools</summary>
           <div class="tools-menu-panel">
-            <a href="/tools">All Tools</a>
-            <a href="/tools/text-formatter">Text Formatter</a>
-            <a href="/tools/json-formatter">JSON Prettifier</a>
-            <a href="/tools/password-generator">Password Generator</a>
-            <a href="/tools/svg-formatter">SVG Optimizer</a>
-            <a href="/tools/css-minifier">CSS Minifier</a>
-            <a href="/tools/hash-generator">Hash Generator</a>
+            <a href="/free-online-tools/">All Tools</a>
+            <a href={getToolPath('text-formatter')}>Text Formatter</a>
+            <a href={getToolPath('json-formatter')}>JSON Prettifier</a>
+            <a href={getToolPath('password-generator')}>Password Generator</a>
+            <a href={getToolPath('svg-formatter')}>SVG Optimizer</a>
+            <a href={getToolPath('css-minifier')}>CSS Minifier</a>
+            <a href={getToolPath('hash-generator')}>Hash Generator</a>
           </div>
         </details>
       </div>
-      <a class="all-tools-nav-link" href="/tools">All tools</a>
+      <a class="all-tools-nav-link" href="/free-online-tools/">All tools</a>
       <a class="quote-button" href="/#tools">Explore Tools</a>
     </nav>
   </div>

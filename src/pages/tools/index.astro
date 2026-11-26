@@ -5,6 +5,7 @@ import Layout from '../../layouts/Layout.astro';
 import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
 import { newestTools, tools } from '../../data/tools';
+import { getToolPath } from '../../utils/tool-url';
 import '../../styles/global.css';
 
 const categories = [...new Set(tools.map(({ category }) => category))];
@@ -13,7 +14,7 @@ const categories = [...new Set(tools.map(({ category }) => category))];
 <Layout
   title="All Free Online Tools | ToolGearz"
   description="Browse all free browser-based utilities and AI tools from ToolGearz."
-  url="/tools"
+  url="/free-online-tools/"
 >
   <Navbar />
   <main class="mx-auto w-[min(1180px,calc(100%-2rem))] pb-16">
@@ -69,7 +70,7 @@ const categories = [...new Set(tools.map(({ category }) => category))];
       <div id="all-tools-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {newestTools.map((tool, index) => (
           <a
-            href={`/tools/${tool.id}`}
+            href={getToolPath(tool.id)}
             aria-label={`Open ${tool.title}: ${tool.description}`}
             data-all-tool-card
             data-category={tool.category}

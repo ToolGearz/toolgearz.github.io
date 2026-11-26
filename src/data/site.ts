@@ -1,7 +1,7 @@
 export const siteConfig = {
   siteName: 'ToolGearz',
   shortName: 'ToolGearz',
-  domain: 'https://toolgearz.github.io',
+  domain: 'https://toolgearz.online',
   email: 'zaidjutt368@gmail.com',
   phone: '+923006699738',
   whatsapp: '923006699738',
@@ -12,9 +12,9 @@ export const siteConfig = {
 
 export const navItems = [
   { label: 'Tools', href: '/' },
-  { label: 'Services', href: '/services' },
-  { label: 'About', href: '/about' },
-  { label: 'Contact', href: '/contact' },
+  { label: 'Services', href: '/services/' },
+  { label: 'About', href: '/about/' },
+  { label: 'Contact', href: '/contact/' },
 ];
 
 export const servicePages = [
@@ -321,7 +321,7 @@ export const demoProjects = [
     tag: 'Website',
     category: 'Websites',
     description: 'A modern service-business website for a fictional home care and property maintenance brand.',
-    route: '/demos/local-business',
+    route: '/demos/local-business/',
     accent: '#0f172a',
   },
   {
@@ -330,7 +330,7 @@ export const demoProjects = [
     tag: 'E-commerce',
     category: 'E-commerce',
     description: 'A premium home decor storefront concept with products, filters, and a polished customer journey.',
-    route: '/demos/ecommerce-store',
+    route: '/demos/ecommerce-store/',
     accent: '#b45309',
   },
   {
@@ -339,7 +339,7 @@ export const demoProjects = [
     tag: 'Sales',
     category: 'SEO',
     description: 'A high-converting product landing page concept for a fictional wellness and productivity product.',
-    route: '/demos/product-landing',
+    route: '/demos/product-landing/',
     accent: '#8b5cf6',
   },
   {
@@ -348,7 +348,7 @@ export const demoProjects = [
     tag: 'Software',
     category: 'Software',
     description: 'A fictional operations dashboard concept built for a growing boutique service business.',
-    route: '/demos/software-dashboard',
+    route: '/demos/software-dashboard/',
     accent: '#0ea5e9',
   },
   {
@@ -357,7 +357,7 @@ export const demoProjects = [
     tag: 'Content',
     category: 'Social Media',
     description: 'A visual concept showcase for product reels, carousels, and campaign creative for small shops.',
-    route: '/demos/social-media',
+    route: '/demos/social-media/',
     accent: '#ec4899',
   },
 ];
@@ -367,35 +367,35 @@ export const portfolioProjects = [
     title: 'Northline Modern Dental',
     category: 'Websites',
     summary: 'Service website concept with stronger trust-building sections and clearer patient enquiry paths.',
-    route: '/demos/local-business',
+    route: '/demos/local-business/',
     tags: ['Brand clarity', 'UX', 'Lead generation'],
   },
   {
     title: 'Aster & Pine Home',
     category: 'E-commerce',
     summary: 'A Shopify-style storefront concept for premium home accessories and collection merchandising.',
-    route: '/demos/ecommerce-store',
+    route: '/demos/ecommerce-store/',
     tags: ['Store design', 'Product discovery', 'Mobile UX'],
   },
   {
     title: 'Luma Flow Bottle',
     category: 'SEO',
     summary: 'Conversion-focused product landing page and sales messaging concept for a wellness product.',
-    route: '/demos/product-landing',
+    route: '/demos/product-landing/',
     tags: ['Landing page', 'Messaging', 'Sales'],
   },
   {
     title: 'FlowPilot Dashboard',
     category: 'Software',
     summary: 'Operational dashboard for a small service team tracking leads, orders, and performance.',
-    route: '/demos/software-dashboard',
+    route: '/demos/software-dashboard/',
     tags: ['Dashboard', 'Automation', 'Operations'],
   },
   {
     title: 'Milo & Co. Content',
     category: 'Social Media',
     summary: 'Short-form social media creative concept for product storytelling and launch moments.',
-    route: '/demos/social-media',
+    route: '/demos/social-media/',
     tags: ['Reels', 'Carousels', 'Campaigns'],
   },
 ];

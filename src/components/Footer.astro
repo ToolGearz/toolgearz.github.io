@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from '../data/site';
 import { newestTools } from '../data/tools';
+import { getToolPath } from '../utils/tool-url';
 import SocialLinks from './SocialLinks.astro';
 
 const footerTools = newestTools.filter((tool) => tool.type === 'client').slice(0, 10);
@@ -18,7 +19,7 @@ const footerTools = newestTools.filter((tool) => tool.type === 'client').slice(0
       </a>
       <p class="brand-description">{siteConfig.baseDescription}</p>
       <div class="brand-actions">
-        <a href="/tools">Explore all tools <span aria-hidden="true">→</span></a>
+        <a href="/free-online-tools/">Explore all tools <span aria-hidden="true">→</span></a>
         <a href={`mailto:${siteConfig.email}`}>Email us</a>
       </div>
       <SocialLinks />
@@ -26,28 +27,28 @@ const footerTools = newestTools.filter((tool) => tool.type === 'client').slice(0
 
     <div class="footer-column">
       <h3>Latest tools</h3>
-      {footerTools.map((tool) => <a href={`/tools/${tool.id}`}>{tool.title}</a>)}
-      <a class="footer-all-tools" href="/tools">All tools <span aria-hidden="true">→</span></a>
+      {footerTools.map((tool) => <a href={getToolPath(tool.id)}>{tool.title}</a>)}
+      <a class="footer-all-tools" href="/free-online-tools/">All tools <span aria-hidden="true">→</span></a>
     </div>
 
     <div class="footer-column">
       <h3>Explore</h3>
-      <a href="/about">About the platform</a>
-      <a href="/services">Services</a>
-      <a href="/contact">Contact</a>
-      <a href="/privacy">Privacy policy</a>
+      <a href="/about/">About the platform</a>
+      <a href="/services/">Services</a>
+      <a href="/contact/">Contact</a>
+      <a href="/privacy/">Privacy policy</a>
     </div>
 
     <div class="footer-column footer-contact">
       <h3>Get in touch</h3>
       <p>Have a question or feedback? We’d be glad to hear from you.</p>
       <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
-      <a href="/contact">Contact ToolGearz <span aria-hidden="true">→</span></a>
+      <a href="/contact/">Contact ToolGearz <span aria-hidden="true">→</span></a>
     </div>
   </div>
   <div class="footer-bottom">
     <span>© {new Date().getFullYear()} ToolGearz. All rights reserved.</span>
-    <a href="/privacy">Privacy policy</a>
+    <a href="/privacy/">Privacy policy</a>
     <span class="footer-tagline">Useful tools, right in your browser.</span>
   </div>
 </footer>

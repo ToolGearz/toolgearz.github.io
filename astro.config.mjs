@@ -4,8 +4,8 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   output: 'static',
-  site: 'https://toolgearz.github.io',
-  trailingSlash: 'never',
+  site: 'https://toolgearz.online',
+  trailingSlash: 'always',
   build: {
     format: 'directory',
   },
@@ -13,7 +13,9 @@ export default defineConfig({
     sitemap({
       filter: (page) => {
         const pathname = new URL(page).pathname;
-        return !pathname.startsWith('/demos') && pathname !== '/portfolio';
+        return !pathname.startsWith('/demos/') &&
+          !pathname.startsWith('/tools/') &&
+          pathname !== '/portfolio/';
       },
     }),
   ],
