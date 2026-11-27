@@ -10,6 +10,7 @@ const {
   url = Astro.url.pathname,
   image = '/images/og-default.png',
   analytics = true,
+  headSchemas = [],
 } = Astro.props;
 
 const siteUrl = Astro.site?.origin ?? new URL(siteConfig.domain).origin;
@@ -61,7 +62,12 @@ const webApplicationSchema = isToolPage
     <meta name="description" content={pageDescription} />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="theme-color" content="#0f172a" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
+    <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="canonical" href={canonical} />
+    {headSchemas.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
     <title>{pageTitle}</title>
     <meta property="og:site_name" content={siteConfig.siteName} />
     <meta property="og:title" content={pageTitle} />

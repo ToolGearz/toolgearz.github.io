@@ -8,7 +8,8 @@ import { newestTools, tools } from '../../data/tools';
 import { getToolPath } from '../../utils/tool-url';
 import '../../styles/global.css';
 
-const categories = [...new Set(tools.map(({ category }) => category))];
+const categories = [...new Set([...tools.map(({ category }) => category), 'Moving & travel'])];
+const totalToolCount = tools.length + 1;
 ---
 
 <Layout
@@ -29,7 +30,7 @@ const categories = [...new Set(tools.map(({ category }) => category))];
         <a
           href="#all-tools"
           class="tools-primary-action inline-flex min-h-11 w-fit items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 active:scale-95"
-        >Browse all {tools.length} tools <span aria-hidden="true">↓</span></a>
+        >Browse all {totalToolCount} tools <span aria-hidden="true">↓</span></a>
       </div>
     </header>
 
@@ -66,8 +67,30 @@ const categories = [...new Set(tools.map(({ category }) => category))];
         </nav>
       </div>
 
-      <p id="all-tools-count" class="mb-4 text-sm text-slate-500" aria-live="polite">Showing {tools.length} tools</p>
+      <p id="all-tools-count" class="mb-4 text-sm text-slate-500" aria-live="polite">Showing {totalToolCount} tools</p>
       <div id="all-tools-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <a
+          href="/tools/moving-truck-fuel-cost-calculator/"
+          aria-label="Open Moving Truck Fuel Cost Calculator: Estimate fuel costs for U-Haul, Penske, and Budget trucks."
+          data-all-tool-card
+          data-category="Moving &amp; travel"
+          data-search="moving truck fuel cost calculator u-haul penske budget fuel gas travel"
+          class="all-tool-card group grid min-h-[112px] grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:min-h-[158px] sm:grid-cols-1 sm:items-stretch sm:rounded-3xl sm:p-4"
+        >
+          <span class="row-span-3 grid h-10 w-10 place-items-center rounded-xl bg-white px-1 text-lg font-bold text-indigo-800 transition-transform duration-200 group-hover:scale-105 sm:row-span-1 sm:mb-3" aria-hidden="true">⛽</span>
+          <div class="flex min-w-0 items-start justify-between gap-2">
+            <h3 class="m-0 line-clamp-2 text-sm font-extrabold leading-5 text-slate-950 group-hover:text-indigo-800">Moving Truck Fuel Cost Calculator</h3>
+            <span class="flex shrink-0 flex-wrap justify-end gap-1">
+              <span class="rounded-full bg-indigo-100 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-indigo-800">New</span>
+              <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-600">Browser</span>
+            </span>
+          </div>
+          <p class="m-0 line-clamp-2 text-xs leading-4 text-slate-600 sm:mt-1">Estimate fuel costs and refuel stops for U-Haul, Penske, and Budget trucks.</p>
+          <div class="col-start-2 flex min-w-0 items-center justify-between gap-2 pt-1 sm:col-start-auto sm:mt-auto sm:pt-3">
+            <span class="truncate text-[10px] font-semibold text-slate-600">Moving &amp; travel</span>
+            <span class="shrink-0 text-xs font-bold text-indigo-800">Open <span aria-hidden="true">→</span></span>
+          </div>
+        </a>
         {newestTools.map((tool, index) => (
           <a
             href={getToolPath(tool.id)}
@@ -84,7 +107,7 @@ const categories = [...new Set(tools.map(({ category }) => category))];
             <div class="flex min-w-0 items-start justify-between gap-2">
               <h3 class="m-0 line-clamp-2 text-sm font-extrabold leading-5 text-slate-950 group-hover:text-indigo-800">{tool.title}</h3>
               <span class="flex shrink-0 flex-wrap justify-end gap-1">
-                {index < 3 && <span class="rounded-full bg-indigo-100 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-indigo-800">New</span>}
+                {index < 2 && <span class="rounded-full bg-indigo-100 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-indigo-800">New</span>}
                 <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-600">
                   {tool.type === 'ai' ? 'AI' : 'Browser'}
                 </span>

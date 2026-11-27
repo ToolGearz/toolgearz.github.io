@@ -12,10 +12,19 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/react": "^4.4.2",
     "@astrojs/sitemap": "^3.7.3",
     "@tailwindcss/vite": "4.2.0",
     "astro": "5.18.2",
+    "lucide-react": "^1.82.0",
     "mdn-data": "^2.0.30",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "vite": "^6.4.6"
   }
 }

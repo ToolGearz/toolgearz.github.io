@@ -11,7 +11,7 @@ const footerTools = newestTools.filter((tool) => tool.type === 'client').slice(0
   <div class="footer-shell">
     <div class="footer-column footer-brand">
       <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true">T</span>
+        <img class="brand-mark" src="/favicon.png" alt="" width="42" height="42" />
         <div>
           <strong>{siteConfig.siteName}</strong>
           <span class="brand-caption">Free tools. Less busywork.</span>
@@ -103,13 +103,12 @@ const footerTools = newestTools.filter((tool) => tool.type === 'client').slice(0
   .brand-mark {
     width: 2.6rem;
     height: 2.6rem;
-    border-radius: 15px;
-    display: grid;
-    place-items: center;
-    background: linear-gradient(135deg, #4f46e5, #818cf8);
-    color: white;
-    font-weight: 800;
-    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+    flex: 0 0 auto;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+    background: white;
+    object-fit: contain;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
   }
 
   .footer-brand strong {
