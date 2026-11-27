@@ -2,40 +2,124 @@
 import Layout from '../layouts/Layout.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
-import SocialLinks from '../components/SocialLinks.astro';
 import { newestTools, tools } from '../data/tools';
-import { getToolPath } from '../utils/tool-url';
 import '../styles/global.css';
 
 export const prerender = true;
 
-const categories = [...new Set([...tools.map(({ category }) => category), 'Moving & travel'])];
+const categories = [
+  'Calculators & Finance',
+  'Developer & Code',
+  'Text & Writing',
+  'Converters & Web',
+];
+const writingToolIds = new Set([
+  'youtube-script-generator',
+  'short-video-prompt-generator',
+  'viral-captions',
+  'seo-titles-descriptions',
+  'urdu-content-rewriter',
+  'word-counter',
+  'text-case-converter',
+  'text-formatter',
+  'slug-generator',
+  'lorem-ipsum-generator',
+  'markdown-preview',
+  'text-to-speech',
+]);
+const developerToolIds = new Set([
+  'json-formatter',
+  'password-generator',
+  'password-pin-generator',
+  'text-hash-generator',
+  'svg-formatter',
+  'css-minifier',
+  'hash-generator',
+  'diff-checker',
+  'regex-tester',
+  'cron-parser',
+  'css-box-shadow-generator',
+  'json-to-ts',
+  'uuid-generator',
+  'jwt-decoder',
+  'html-minifier',
+]);
+const converterToolIds = new Set([
+  'base64-encoder-decoder',
+  'unit-converter',
+  'epoch-date-converter',
+  'csv-json-converter',
+  'url-encoder-decoder',
+  'html-encoder-decoder',
+  'color-converter',
+  'image-compressor',
+]);
+const getCategory = (toolId: string, category: string) => {
+  if (category === 'AI Generators' || writingToolIds.has(toolId)) return 'Text & Writing';
+  if (developerToolIds.has(toolId)) return 'Developer & Code';
+  if (converterToolIds.has(toolId)) return 'Converters & Web';
+  if (category === 'Converters & Text Tools') return 'Converters & Web';
+  return 'Developer & Code';
+};
 const homeTools = newestTools;
 const totalToolCount = tools.length + 1;
+const getToolPagePath = (toolId: string) => `/tools/${toolId}/`;
+const spotlightToolIds = [
+  'json-formatter',
+  'svg-formatter',
+  'uuid-generator',
+  'text-formatter',
+  'url-encoder-decoder',
+];
+const spotlightToolTitles: Record<string, string> = {
+  'json-formatter': 'JSON Formatter',
+  'svg-formatter': 'SVG Optimizer',
+  'uuid-generator': 'UUID Generator',
+  'text-formatter': 'Text Formatter',
+  'url-encoder-decoder': 'URL Encoder/Decoder',
+};
+const spotlightTools = spotlightToolIds
+  .map((toolId) => tools.find((tool) => tool.id === toolId))
+  .filter((tool): tool is (typeof tools)[number] => tool !== undefined);
+const spotlightCards = [
+  ...spotlightTools.map((tool) => ({
+    href: getToolPagePath(tool.id),
+    title: spotlightToolTitles[tool.id] ?? tool.title,
+    category: getCategory(tool.id, tool.category),
+    description: tool.description,
+    icon: tool.icon ?? '✦',
+  })),
+  {
+    href: getToolPagePath('moving-truck-fuel-cost-calculator'),
+    title: 'Moving Truck Fuel Cost Calculator',
+    category: 'Calculators & Finance',
+    description: 'Estimate fuel costs for U-Haul, Penske, Budget, and commercial trucks.',
+    icon: '🚚',
+  },
+];
 ---
 
 <Layout
-  title="Free Online Tools | Developer & Productivity Utilities | ToolGearz"
-  description="Explore free browser-based developer and productivity tools. Format, convert, generate, and inspect data privately in your browser."
+  title="Free Online Developer Tools & Productivity Utilities | ToolGearz"
+  description="Developer, productivity, and everyday web utilities to format code, convert data, optimize assets, clean text, and calculate instantly in your browser—with no sign-ups or server uploads."
 >
   <Navbar />
-  <main class="mx-auto w-[min(1180px,calc(100%-2rem))] pb-16">
-    <section class="relative overflow-hidden py-8 sm:py-16">
-      <div class="hero-panel relative overflow-hidden rounded-[1.5rem] border border-indigo-100/80 bg-white px-4 py-7 shadow-sm sm:rounded-[2rem] sm:px-10 sm:py-14 lg:px-14">
+  <main class="home-main mx-auto w-[min(1180px,calc(100%-2rem))] pb-20">
+    <section class="home-hero relative isolate overflow-hidden py-5 sm:py-8" aria-labelledby="home-hero-heading">
+      <div class="hero-panel relative overflow-hidden rounded-[1.5rem] border border-indigo-100/80 bg-white px-4 py-10 text-center shadow-sm sm:rounded-[2rem] sm:px-8 sm:py-14 lg:px-12 lg:py-16">
         <div class="hero-glow" aria-hidden="true"></div>
-          <div class="hero-grid relative z-10 grid items-center gap-6 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.75fr)] lg:gap-12">
-            <div class="hero-copy max-w-3xl">
-              <p class="mb-4 inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-[11px] font-bold tracking-wide text-indigo-700 sm:mb-5 sm:px-3.5 sm:py-2 sm:text-xs">
-                <span aria-hidden="true">⚡</span> 100% Free &amp; Fast Utility Suite
+          <div class="hero-copy relative z-10 mx-auto max-w-4xl">
+              <p class="hero-kicker mb-5 inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-[11px] font-bold tracking-wide text-indigo-700 sm:mb-6 sm:px-3.5 sm:py-2 sm:text-xs">
+                <span aria-hidden="true">⚡</span> 100% Free <span aria-hidden="true" class="text-slate-300">•</span> No Sign-Up <span aria-hidden="true" class="text-slate-300">•</span> Runs Locally in Your Browser
               </p>
-              <h1 class="hero-heading max-w-3xl text-[2.1rem] font-black leading-[1.1] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-                The right tool for your next small task.
+              <h1 id="home-hero-heading" class="hero-heading mx-auto max-w-4xl text-[2.35rem] font-black leading-[1.04] tracking-[-0.055em] text-slate-950 sm:text-5xl lg:text-[3.75rem]">
+                Fast, Free Developer Tools &amp; Productivity Utilities Built for Speed
               </h1>
-              <p class="mt-4 max-w-2xl text-[0.95rem] leading-6 text-slate-600 sm:mt-5 sm:text-lg sm:leading-7">
-                Format code, transform text, create assets, and get everyday work done with simple tools that run right in your browser.
+              <p class="hero-description mx-auto mt-4 max-w-3xl text-[0.95rem] leading-6 text-slate-600 sm:mt-5 sm:text-lg sm:leading-7">
+                Format code, convert data, optimize assets, clean text, and run instant browser calculations—zero sign-ups, zero server uploads, and complete client-side privacy.
               </p>
-              <div class="hero-search-wrap relative mt-6 max-w-2xl sm:mt-8">
-                <label class="hero-search flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 pl-3 shadow-lg shadow-slate-900/[0.06] transition focus-within:border-indigo-300 focus-within:ring-4 focus-within:ring-indigo-100/70 sm:gap-3 sm:p-2 sm:pl-4">
+              <div class="hero-search-wrap relative mx-auto mt-7 max-w-3xl sm:mt-8">
+                <label class="hero-search flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 pl-3 text-left shadow-[0_12px_36px_rgba(15,23,42,0.08)] transition focus-within:border-indigo-300 focus-within:ring-4 focus-within:ring-indigo-100/70 sm:gap-3 sm:p-2 sm:pl-4">
                   <span aria-hidden="true" class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600 sm:h-10 sm:w-10">
                     <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"></circle><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
                   </span>
@@ -43,26 +127,26 @@ const totalToolCount = tools.length + 1;
                   <input
                     id="tool-search"
                     type="search"
-                    placeholder="What do you need to do?"
+                    placeholder="Search 130+ free tools..."
                     aria-label="Search tools"
                     aria-controls="tool-search-results"
                     aria-expanded="false"
-                    class="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-0 focus:ring-0 sm:py-3 sm:text-base"
+                    class="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400 focus:border-0 focus:ring-0 sm:py-3 sm:text-base"
                   />
-                  <kbd class="hidden rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-400 sm:inline">Search</kbd>
+                  <kbd class="hidden rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] font-medium text-slate-500 sm:inline">/</kbd>
                 </label>
                 <div id="tool-search-results" class="mt-2 hidden max-h-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10" aria-label="Matching tools">
                   <p id="tool-search-status" class="px-3 py-2 text-xs font-semibold text-slate-500" aria-live="polite"></p>
                   <ul class="grid gap-1">
-                    <li data-search-option data-category="Moving &amp; travel" data-search="moving truck fuel cost calculator u-haul penske budget fuel gas travel">
+                    <li data-search-option data-category="Calculators &amp; Finance" data-search="moving truck fuel cost calculator u-haul penske budget fuel gas travel">
                       <a href="/tools/moving-truck-fuel-cost-calculator/" class="block rounded-xl px-3 py-2.5 transition hover:bg-indigo-50 focus-visible:bg-indigo-50 focus-visible:outline-none">
                         <span class="block text-sm font-bold text-slate-900">Moving Truck Fuel Cost Calculator</span>
                         <span class="mt-0.5 block line-clamp-1 text-xs leading-5 text-slate-500">Estimate fuel costs for U-Haul, Penske, and Budget trucks.</span>
                       </a>
                     </li>
                     {tools.map((tool) => (
-                      <li data-search-option data-category={tool.category} data-search={`${tool.id} ${tool.title} ${tool.description} ${tool.category} ${tool.type}`} class="hidden">
-                        <a href={getToolPath(tool.id)} class="block rounded-xl px-3 py-2.5 transition hover:bg-indigo-50 focus-visible:bg-indigo-50 focus-visible:outline-none">
+                      <li data-search-option data-category={getCategory(tool.id, tool.category)} data-search={`${tool.id} ${tool.title} ${tool.description} ${tool.category} ${getCategory(tool.id, tool.category)} ${tool.type}`} class="hidden">
+                        <a href={getToolPagePath(tool.id)} class="block rounded-xl px-3 py-2.5 transition hover:bg-indigo-50 focus-visible:bg-indigo-50 focus-visible:outline-none">
                           <span class="block text-sm font-bold text-slate-900">{tool.title}</span>
                           <span class="mt-0.5 block line-clamp-1 text-xs leading-5 text-slate-500">{tool.description}</span>
                         </a>
@@ -74,122 +158,118 @@ const totalToolCount = tools.length + 1;
                   </p>
                 </div>
               </div>
-              <div class="hero-actions mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-                <a
-                  href="/free-online-tools/"
-                  class="home-primary-action inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-700 hover:shadow-md active:scale-95 sm:min-h-12 sm:px-6 sm:py-3 sm:text-base"
-                >Browse all tools <span aria-hidden="true" class="ml-2">→</span></a>
-                <a
-                  href={getToolPath('json-to-ts')}
-                  class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 sm:min-h-12 sm:px-6 sm:py-3 sm:text-base"
-                >Explore JSON to TypeScript</a>
+              <div class="popular-tools mt-5 flex flex-wrap items-center justify-center gap-2 text-xs sm:mt-6">
+                <span class="mr-1 font-bold text-slate-500">Popular:</span>
+                <a href="/tools/json-formatter/">JSON Formatter</a>
+                <a href="/tools/svg-formatter/">SVG Optimizer</a>
+                <a href="/tools/uuid-generator/">UUID Generator</a>
+                <a href="/tools/text-formatter/">Text Formatter</a>
+                <a href="/tools/url-encoder-decoder/">URL Encoder/Decoder</a>
+                <a href="/tools/moving-truck-fuel-cost-calculator/">Fuel Cost Calculator</a>
               </div>
-              <div class="hero-social mt-5 flex items-center gap-3 sm:mt-6">
-                <span class="text-xs font-semibold text-slate-500">Follow ToolGearz</span>
-                <SocialLinks variant="hero" />
-              </div>
-            </div>
-
-            <figure class="hero-portrait">
-              <div class="portrait-frame">
-                <img
-                  src="/images/toolgearz-profile.webp"
-                  alt="A person working at a laptop in a home office"
-                  width="768"
-                  height="959"
-                  fetchpriority="high"
-                  decoding="async"
-                />
-                <figcaption class="portrait-caption">
-                  <span class="portrait-caption-mark" aria-hidden="true">T</span>
-                  <span><strong>ToolGearz</strong><small>Useful tools, made simple.</small></span>
-                </figcaption>
-              </div>
-            </figure>
+          </div>
+          <div class="hero-proof-grid relative z-10 mx-auto mt-9 grid max-w-5xl grid-cols-2 gap-4 border-t border-slate-200/80 pt-5 sm:mt-11 sm:grid-cols-4 sm:gap-5 sm:pt-6">
+            <div><strong>130+</strong><span>Free Online Tools</span></div>
+            <div><strong>0ms</strong><span>Server Upload (Client-Side)</span></div>
+            <div><strong>No Sign-Up</strong><span>No Account Required</span></div>
+            <div><strong>Any Device</strong><span>Mobile &amp; Desktop Ready</span></div>
           </div>
         </div>
+    </section>
+
+    <section class="featured-section py-10 sm:py-14" aria-labelledby="featured-tools-heading">
+      <div class="section-heading flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p class="section-kicker">Flagship tools</p>
+          <h2 id="featured-tools-heading" class="section-title">Flagship Tools Built for Daily Workflows</h2>
+          <p class="section-description">Developer, productivity, everyday web, and calculator tools for work you do every day.</p>
+        </div>
+        <a class="section-link" href="/free-online-tools/">Browse full directory <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="featured-grid mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {spotlightCards.map((tool) => (
+          <a class="spotlight-card group" href={tool.href}>
+            <span class="spotlight-card-icon" aria-hidden="true">{tool.icon}</span>
+            <div class="spotlight-card-copy">
+              <p class="spotlight-card-category">{tool.category}</p>
+              <h3>{tool.title}</h3>
+              <p class="spotlight-card-description">{tool.description}</p>
+            </div>
+            <span class="spotlight-card-footer">
+              <span>Open Tool</span>
+              <span class="spotlight-card-arrow" aria-hidden="true">→</span>
+            </span>
+          </a>
+        ))}
       </div>
     </section>
 
-    <section id="tools" class="scroll-mt-24" aria-labelledby="tools-heading">
-      <div class="mb-7 flex flex-col gap-5">
+    <section id="tools" class="tool-library scroll-mt-24 rounded-[1.75rem] border border-slate-200 bg-white p-4 shadow-sm sm:rounded-[2rem] sm:p-7 lg:p-9" aria-labelledby="tools-heading">
+      <div class="library-heading mb-7 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">Tool library</p>
-          <h2 id="tools-heading" class="text-2xl font-extrabold tracking-tight text-slate-950">Small tools. Real momentum.</h2>
+          <p id="directory" class="section-kicker directory-anchor">Tool directory</p>
+          <h2 id="tools-heading" class="section-title">Explore Client-Side Utilities by Category</h2>
+          <p class="section-description">Search the collection or choose a category to find the right tool.</p>
         </div>
         <a
           href="/free-online-tools/"
-          class="inline-flex min-h-11 w-fit items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-2 text-sm font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
-        >View all {totalToolCount} tools <span aria-hidden="true" class="ml-2">→</span></a>
-        <nav id="category-filters" class="flex flex-wrap gap-2" aria-label="Filter tools by category">
+          class="section-link"
+        >Browse all tools <span aria-hidden="true" class="ml-2">→</span></a>
+      </div>
+      <nav id="category-filters" class="category-filters mb-5 flex flex-wrap gap-2" aria-label="Filter tools by category">
           <button
             type="button"
             data-category="all"
             aria-pressed="true"
-            class="category-filter rounded-full bg-indigo-600 px-4 py-2 text-sm font-bold text-white transition"
-          >All tools</button>
+            class="category-filter rounded-full bg-indigo-600 px-4 py-2 text-xs font-bold text-white transition sm:text-sm"
+          >All Tools</button>
           {categories.map((category) => (
             <button
               type="button"
               data-category={category}
               aria-pressed="false"
-              class="category-filter rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+              class="category-filter rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 sm:text-sm"
             >{category}</button>
           ))}
-        </nav>
-      </div>
+      </nav>
 
-      <p id="tool-result-count" class="mb-4 text-sm text-slate-500" aria-live="polite">
+      <p id="tool-result-count" class="mb-4 font-mono text-xs font-medium text-slate-500" aria-live="polite">
         Showing all {totalToolCount} tools
       </p>
-      <div id="tool-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div id="tool-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         <a
           href="/tools/moving-truck-fuel-cost-calculator/"
           aria-label="Open Moving Truck Fuel Cost Calculator: Estimate fuel costs for U-Haul, Penske, and Budget trucks."
           data-tool-card
-          data-category="Moving &amp; travel"
+          data-category="Calculators &amp; Finance"
           data-search="moving truck fuel cost calculator u-haul penske budget fuel gas travel"
-          class="tool-card group grid min-h-[126px] grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3.5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-indigo-300 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:min-h-[210px] sm:grid-cols-1 sm:items-stretch sm:rounded-3xl sm:p-5"
+          class="tool-card group flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-5"
         >
-          <span class="tool-card-icon row-span-3 grid h-10 w-10 place-items-center rounded-xl border border-indigo-100 bg-white px-1 text-base font-bold text-indigo-700 transition-transform duration-300 group-hover:scale-105 sm:row-span-1 sm:mb-4 sm:h-11 sm:w-11 sm:rounded-2xl sm:text-lg" aria-hidden="true">⛽</span>
-          <div class="flex min-w-0 items-start justify-between gap-2">
-            <h3 class="line-clamp-2 text-sm font-extrabold leading-5 text-slate-950 transition-colors group-hover:text-indigo-700 sm:text-base">Moving Truck Fuel Cost Calculator</h3>
-            <span class="flex shrink-0 flex-wrap justify-end gap-1">
-              <span class="rounded-full bg-indigo-100 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-indigo-700">New</span>
-              <span class="rounded-full bg-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-600">Browser</span>
-            </span>
-          </div>
-          <p class="line-clamp-2 text-xs leading-5 text-slate-600 sm:mt-1 sm:text-sm">Estimate fuel costs and refuel stops for U-Haul, Penske, and Budget trucks.</p>
-          <div class="col-start-2 flex min-w-0 items-center justify-between gap-2 pt-1 sm:col-start-auto sm:mt-auto sm:pt-4">
-            <span class="truncate text-[10px] font-semibold text-slate-600">Moving &amp; travel</span>
-            <span class="launch-link shrink-0 text-xs font-bold text-indigo-600">Open <span class="launch-arrow inline-block transition-transform duration-300" aria-hidden="true">→</span></span>
+          <span class="tool-card-icon mb-4 grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 text-base font-semibold text-indigo-700 transition-transform duration-200 group-hover:scale-105" aria-hidden="true">⛽</span>
+          <h3 class="tool-card-title min-w-0 text-base font-extrabold leading-snug text-slate-950 transition-colors group-hover:text-indigo-700">Moving Truck Fuel Cost Calculator</h3>
+          <p class="tool-card-description mt-2 line-clamp-3 min-w-0 text-sm leading-relaxed text-slate-600">Estimate fuel costs and refuel stops for U-Haul, Penske, and Budget trucks.</p>
+          <div class="tool-card-footer mt-auto flex min-w-0 items-center justify-between gap-2 border-t border-slate-100 pt-4">
+            <span class="tool-card-category shrink-0 whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-500">Calculators &amp; Finance</span>
+            <span class="launch-link inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-bold text-indigo-600">Open <span class="launch-arrow inline-block transition-transform duration-200" aria-hidden="true">→</span></span>
           </div>
         </a>
-        {homeTools.map((tool, index) => (
+        {homeTools.map((tool) => (
           <a
-            href={getToolPath(tool.id)}
+            href={getToolPagePath(tool.id)}
             aria-label={`Open ${tool.title}: ${tool.description}`}
             data-tool-card
-            data-category={tool.category}
-            data-search={`${tool.id} ${tool.title} ${tool.description} ${tool.category} ${tool.type}`}
-            class="tool-card group grid min-h-[126px] grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:min-h-[210px] sm:grid-cols-1 sm:items-stretch sm:rounded-3xl sm:p-5"
+            data-category={getCategory(tool.id, tool.category)}
+            data-search={`${tool.id} ${tool.title} ${tool.description} ${tool.category} ${getCategory(tool.id, tool.category)} ${tool.type}`}
+            class="tool-card group flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-5"
           >
-            <span class="tool-card-icon row-span-3 grid h-10 w-10 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 px-1 text-base font-bold text-indigo-700 transition-transform duration-300 group-hover:scale-105 sm:row-span-1 sm:mb-4 sm:h-11 sm:w-11 sm:rounded-2xl sm:text-lg">
+            <span class="tool-card-icon mb-4 grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 text-base font-semibold text-indigo-700 transition-transform duration-200 group-hover:scale-105" aria-hidden="true">
               {tool.icon ?? (tool.type === 'ai' ? '✦' : '↔')}
             </span>
-            <div class="flex min-w-0 items-start justify-between gap-2">
-              <h3 class="line-clamp-2 text-sm font-extrabold leading-5 text-slate-950 transition-colors group-hover:text-indigo-700 sm:text-base">{tool.title}</h3>
-              <span class="flex shrink-0 flex-wrap justify-end gap-1">
-                {index < 2 && <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-indigo-700">New</span>}
-                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-600">
-                  {tool.type === 'ai' ? 'AI' : 'Browser'}
-                </span>
-              </span>
-            </div>
-            <p class="line-clamp-2 text-xs leading-5 text-slate-500 sm:mt-1 sm:text-sm">{tool.description}</p>
-            <div class="col-start-2 flex min-w-0 items-center justify-between gap-2 pt-1 sm:col-start-auto sm:mt-auto sm:pt-4">
-              <span class="truncate text-[10px] font-semibold text-slate-500">{tool.category}</span>
-              <span class="launch-link shrink-0 text-xs font-bold text-indigo-600">Open <span class="launch-arrow inline-block transition-transform duration-300" aria-hidden="true">→</span></span>
+            <h3 class="tool-card-title min-w-0 text-base font-extrabold leading-snug text-slate-950 transition-colors group-hover:text-indigo-700">{tool.title}</h3>
+            <p class="tool-card-description mt-2 line-clamp-3 min-w-0 text-sm leading-relaxed text-slate-600">{tool.description}</p>
+            <div class="tool-card-footer mt-auto flex min-w-0 items-center justify-between gap-2 border-t border-slate-100 pt-4">
+              <span class="tool-card-category shrink-0 whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-500">{getCategory(tool.id, tool.category)}</span>
+              <span class="launch-link inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-bold text-indigo-600">Open <span class="launch-arrow inline-block transition-transform duration-200" aria-hidden="true">→</span></span>
             </div>
           </a>
         ))}
@@ -202,6 +282,83 @@ const totalToolCount = tools.length + 1;
           href="/free-online-tools/"
           class="home-primary-action inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-700 hover:shadow-md active:scale-95"
         >View all {totalToolCount} tools <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <section id="why-toolgearz" class="value-section py-14 sm:py-18" aria-labelledby="why-heading">
+      <div class="section-heading max-w-2xl">
+        <p class="section-kicker">Why ToolGearz</p>
+        <h2 id="why-heading" class="section-title">Engineered for Privacy, Speed, and Zero Clutter</h2>
+        <p class="section-description">Fast, focused browser utilities built to keep your data private and your workflow moving.</p>
+      </div>
+      <div class="value-grid mt-7 grid gap-4 md:grid-cols-3">
+        <article class="value-card">
+          <span class="value-number">01</span>
+          <div class="value-icon" aria-hidden="true">⌁</div>
+          <h3>01. 100% Client-Side Privacy</h3>
+          <p>Your data, text, and calculations stay on your device. Use focused tools directly in your browser without uploading your inputs.</p>
+        </article>
+        <article class="value-card">
+          <span class="value-number">02</span>
+          <div class="value-icon" aria-hidden="true">◉</div>
+          <h3>02. Instant Zero-Lag Performance</h3>
+          <p>Lightweight pages and local processing deliver quick results without unnecessary server round-trips.</p>
+        </article>
+        <article class="value-card">
+          <span class="value-number">03</span>
+          <div class="value-icon" aria-hidden="true">↗</div>
+          <h3>03. Clean, Distraction-Free UI</h3>
+          <p>Clear controls and simple layouts help you finish the job and get back to work without clutter.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="workflow-section rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:rounded-[2rem] sm:p-8 lg:p-10" aria-labelledby="workflow-heading">
+      <div class="section-heading max-w-2xl">
+        <p class="section-kicker">Workflow</p>
+        <h2 id="workflow-heading" class="section-title">How ToolGearz Works in Three Steps</h2>
+      </div>
+      <div class="workflow-grid mt-7 grid gap-3 md:grid-cols-3">
+        <article class="workflow-step">
+          <span>Step 01</span>
+          <h3>1. Pick or Search a Tool</h3>
+          <p>Jump directly from search or browse the tools by category.</p>
+        </article>
+        <article class="workflow-step">
+          <span>Step 02</span>
+          <h3>2. Enter Your Data or Numbers</h3>
+          <p>Enter the text, code, or values your selected tool needs.</p>
+        </article>
+        <article class="workflow-step">
+          <span>Step 03</span>
+          <h3>3. Copy or Export Instant Results</h3>
+          <p>Review the output, then copy or download it for your next task.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="faq" class="faq-section mx-auto max-w-4xl py-14 sm:py-18" aria-labelledby="faq-heading">
+      <div class="section-heading text-center">
+        <p class="section-kicker">Frequently asked questions</p>
+        <h2 id="faq-heading" class="section-title">Frequently Asked Questions</h2>
+      </div>
+      <div class="faq-list mt-7">
+        <details>
+          <summary><span>Are ToolGearz tools free to use?</span><span class="faq-chevron" aria-hidden="true"></span></summary>
+          <p>Yes. The tools in this library are available to use for free, with no account required to get started.</p>
+        </details>
+        <details>
+          <summary><span>Do I need to install anything?</span><span class="faq-chevron" aria-hidden="true"></span></summary>
+          <p>No installation is needed. Open a tool page in a modern browser and follow its on-page controls.</p>
+        </details>
+        <details>
+          <summary><span>Does every tool process data the same way?</span><span class="faq-chevron" aria-hidden="true"></span></summary>
+          <p>Tool behavior can vary. Many browser utilities process inputs on your device; check each tool page for its specific workflow.</p>
+        </details>
+        <details>
+          <summary><span>Where can I estimate moving-truck fuel costs?</span><span class="faq-chevron" aria-hidden="true"></span></summary>
+          <p>Use the <a href="/tools/moving-truck-fuel-cost-calculator/">Moving Truck Fuel Cost Calculator</a> to plan fuel costs for popular rental trucks.</p>
+        </details>
       </div>
     </section>
 
@@ -321,6 +478,24 @@ const totalToolCount = tools.length + 1;
     color: #ffffff;
   }
 
+  .tool-card {
+    min-height: 17.5rem;
+    text-decoration: none;
+    transition-duration: 180ms;
+  }
+
+  .tool-card-title {
+    overflow-wrap: anywhere;
+  }
+
+  .tool-card-description {
+    overflow-wrap: anywhere;
+  }
+
+  .tool-card-footer {
+    min-height: 2.5rem;
+  }
+
   .tool-card:hover .launch-link,
   .tool-card:focus-visible .launch-link {
     color: #4338ca;
@@ -328,15 +503,12 @@ const totalToolCount = tools.length + 1;
 
   .tool-card:hover .launch-arrow,
   .tool-card:focus-visible .launch-arrow {
-    transform: translateX(4px);
-  }
-
-  .tool-card {
-    animation: none;
+    transform: translateX(3px);
   }
 
   @media (prefers-reduced-motion: reduce) {
     .tool-card,
+    .tool-card-icon,
     .launch-arrow {
       transition: none;
     }
@@ -381,6 +553,589 @@ const totalToolCount = tools.length + 1;
 
     .portrait-caption {
       display: none;
+    }
+  }
+
+  .home-main {
+    position: relative;
+  }
+
+  .home-hero {
+    background:
+      radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.26) 1px, transparent 0) 0 0 / 22px 22px,
+      linear-gradient(180deg, #f8fafc, rgba(248, 250, 252, 0.7));
+    border-radius: 2rem;
+  }
+
+  .hero-panel {
+    isolation: isolate;
+    background:
+      radial-gradient(ellipse at 92% 8%, rgba(224, 231, 255, 0.72), transparent 28rem),
+      linear-gradient(135deg, #ffffff 35%, #f8faff 100%);
+    box-shadow: 0 24px 70px rgba(15, 23, 42, 0.075);
+  }
+
+  .hero-glow {
+    top: -12rem;
+    right: -14rem;
+    width: 40rem;
+    height: 40rem;
+    background: radial-gradient(circle, rgba(199, 210, 254, 0.5), rgba(224, 231, 255, 0.2) 42%, transparent 70%);
+  }
+
+  .hero-kicker {
+    background: rgba(255, 255, 255, 0.82);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.035);
+  }
+
+  .hero-kicker-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+
+  .hero-heading {
+    text-wrap: balance;
+  }
+
+  .popular-tools {
+    color: #64748b;
+  }
+
+  .popular-tools a {
+    display: inline-flex;
+    min-height: 2rem;
+    align-items: center;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.82);
+    color: #475569;
+    font-weight: 650;
+    text-decoration: none;
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+  }
+
+  .popular-tools a:hover,
+  .popular-tools a:focus-visible {
+    border-color: #c7d2fe;
+    background: #eef2ff;
+    color: #4338ca;
+  }
+
+  .hero-description {
+    text-wrap: pretty;
+  }
+
+  .hero-search-wrap {
+    z-index: 20;
+  }
+
+  .hero-search:focus-within {
+    box-shadow: 0 16px 38px rgba(79, 70, 229, 0.13);
+  }
+
+  #tool-search-results {
+    z-index: 30;
+    text-align: left;
+  }
+
+  #tool-search-results a {
+    text-decoration: none;
+  }
+
+  .hero-actions a,
+  .section-link {
+    text-decoration: none;
+  }
+
+  .hero-actions a:focus-visible,
+  .section-link:focus-visible,
+  .spotlight-card:focus-visible,
+  .tool-card:focus-visible,
+  .faq-list a:focus-visible {
+    outline: 3px solid rgba(99, 102, 241, 0.4);
+    outline-offset: 4px;
+  }
+
+  .hero-proof-grid > div {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    text-align: center;
+  }
+
+  .hero-proof-grid strong {
+    color: #0f172a;
+    font-family: var(--font-display, ui-sans-serif, system-ui, sans-serif);
+    font-size: clamp(0.9rem, 2vw, 1.15rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+  }
+
+  .hero-proof-grid span {
+    color: #64748b;
+    font-size: 0.7rem;
+    line-height: 1.35;
+  }
+
+  .portrait-frame {
+    border-color: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 26px 65px rgba(15, 23, 42, 0.17);
+  }
+
+  .portrait-caption {
+    border-color: rgba(255, 255, 255, 0.8);
+    background: rgba(255, 255, 255, 0.94);
+  }
+
+  .portrait-caption img {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: 0 0 auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.8rem;
+    object-fit: cover;
+  }
+
+  .hero-social :global(.social-links a) {
+    border-color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.85);
+    color: #64748b;
+  }
+
+  .hero-social :global(.social-links a:hover),
+  .hero-social :global(.social-links a:focus-visible) {
+    border-color: #c7d2fe;
+    background: #eef2ff;
+    color: #4338ca;
+  }
+
+  .section-kicker {
+    margin: 0 0 0.55rem;
+    color: #4f46e5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.69rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    margin: 0;
+    color: #0f172a;
+    font-size: clamp(1.45rem, 2.7vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .section-description {
+    margin: 0.65rem 0 0;
+    color: #64748b;
+    font-size: 0.92rem;
+    line-height: 1.65;
+  }
+
+  .section-link {
+    display: inline-flex;
+    min-height: 2.7rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid #e0e7ff;
+    border-radius: 0.85rem;
+    background: #f5f3ff;
+    color: #4338ca;
+    font-size: 0.82rem;
+    font-weight: 750;
+    transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  }
+
+  .section-link:hover {
+    transform: translateY(-1px);
+    border-color: #c7d2fe;
+    background: #eef2ff;
+  }
+
+  .featured-section {
+    padding-top: 2.25rem;
+  }
+
+  .spotlight-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 18rem;
+    gap: 1rem;
+    padding: 1.25rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 1.35rem;
+    background: #fff;
+    color: #0f172a;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.035);
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .spotlight-card:hover {
+    transform: translateY(-2px);
+    border-color: #c7d2fe;
+    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+  }
+
+  .spotlight-card-icon {
+    display: grid;
+    width: 2.8rem;
+    height: 2.8rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid #e0e7ff;
+    border-radius: 0.9rem;
+    background: #eef2ff;
+    color: #4338ca;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  .spotlight-card-copy {
+    display: grid;
+    min-width: 0;
+    gap: 0.4rem;
+  }
+
+  .spotlight-card-category {
+    margin: 0;
+    color: #4f46e5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .spotlight-card-copy h3 {
+    margin: 0;
+    color: #0f172a;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+
+  .spotlight-card-description {
+    display: -webkit-box;
+    margin: 0.25rem 0 0;
+    overflow: hidden;
+    color: #64748b;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .spotlight-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 0.9rem;
+    border-top: 1px solid #f1f5f9;
+    color: #4338ca;
+    font-size: 0.75rem;
+    font-weight: 750;
+  }
+
+  .spotlight-card-arrow {
+    display: inline-flex;
+    align-items: center;
+    transition: transform 160ms ease;
+  }
+
+  .spotlight-card:hover .spotlight-card-arrow {
+    transform: translateX(3px);
+  }
+
+  .directory-anchor {
+    scroll-margin-top: 6rem;
+  }
+
+  .tool-library {
+    scroll-margin-top: 6rem;
+    box-shadow: 0 14px 40px rgba(15, 23, 42, 0.04);
+  }
+
+  .tool-card:hover,
+  .tool-card:focus-visible {
+    border-color: #c7d2fe;
+    box-shadow: 0 14px 26px rgba(30, 41, 59, 0.08);
+  }
+
+  .category-filter {
+    min-height: 2.5rem;
+    line-height: 1.1;
+  }
+
+  .category-filter:focus-visible {
+    outline: 3px solid rgba(99, 102, 241, 0.35);
+    outline-offset: 2px;
+  }
+
+  .value-grid {
+    align-items: stretch;
+  }
+
+  .value-card {
+    position: relative;
+    min-height: 13rem;
+    overflow: hidden;
+    padding: 1.3rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 1.35rem;
+    background: linear-gradient(145deg, #fff, #f8fafc);
+    box-shadow: 0 5px 16px rgba(15, 23, 42, 0.035);
+  }
+
+  .value-number {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.2rem;
+    color: #cbd5e1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .value-icon {
+    display: grid;
+    width: 2.6rem;
+    height: 2.6rem;
+    place-items: center;
+    border: 1px solid #e0e7ff;
+    border-radius: 0.85rem;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+
+  .value-card h3,
+  .workflow-step h3 {
+    margin: 1rem 0 0;
+    color: #0f172a;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .value-card p,
+  .workflow-step p {
+    margin: 0.5rem 0 0;
+    color: #64748b;
+    font-size: 0.82rem;
+    line-height: 1.65;
+  }
+
+  .workflow-step {
+    min-height: 9rem;
+    padding: 1.2rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 1.1rem;
+    background: #f8fafc;
+  }
+
+  .workflow-step > span {
+    color: #4f46e5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.67rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .workflow-step h3 {
+    margin-top: 0.7rem;
+  }
+
+  .faq-list {
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 1.3rem;
+    background: #fff;
+    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.045);
+  }
+
+  .faq-list details + details {
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .faq-list summary {
+    display: flex;
+    min-height: 4.2rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.2rem;
+    color: #0f172a;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 700;
+    list-style: none;
+  }
+
+  .faq-list summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-list summary:focus-visible {
+    outline: 3px solid rgba(99, 102, 241, 0.35);
+    outline-offset: -3px;
+  }
+
+  .faq-chevron {
+    position: relative;
+    width: 1.65rem;
+    height: 1.65rem;
+    flex: 0 0 auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.55rem;
+    background: #f8fafc;
+  }
+
+  .faq-chevron::before {
+    position: absolute;
+    top: 0.53rem;
+    left: 0.55rem;
+    width: 0.42rem;
+    height: 0.42rem;
+    border-right: 1.5px solid #64748b;
+    border-bottom: 1.5px solid #64748b;
+    content: '';
+    transform: rotate(45deg);
+    transition: transform 150ms ease;
+  }
+
+  .faq-list details[open] .faq-chevron::before {
+    transform: translateY(0.2rem) rotate(225deg);
+  }
+
+  .faq-list details > p {
+    max-width: 48rem;
+    margin: -0.15rem 0 0;
+    padding: 0 1.2rem 1.2rem;
+    color: #64748b;
+    font-size: 0.86rem;
+    line-height: 1.7;
+  }
+
+  .faq-list a {
+    color: #4338ca;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: #c7d2fe;
+    text-underline-offset: 0.2em;
+  }
+
+  .faq-list a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  @media (max-width: 640px) {
+    .home-hero {
+      padding-top: 0.75rem;
+    }
+
+    .hero-panel {
+      padding: 1.2rem;
+    }
+
+    .hero-heading {
+      max-width: none;
+      min-height: 0;
+      font-size: clamp(2.15rem, 10vw, 3rem);
+    }
+
+    .hero-portrait {
+      position: relative;
+      top: auto;
+      right: auto;
+      width: min(100%, 16rem);
+      margin: 0 auto;
+    }
+
+    .portrait-frame {
+      padding: 0.4rem;
+      border-radius: 1.2rem;
+    }
+
+    .portrait-frame img {
+      height: 16rem;
+      border-radius: 0.9rem;
+    }
+
+    .portrait-caption {
+      right: 0.75rem;
+      bottom: 0.75rem;
+      left: 0.75rem;
+      padding: 0.55rem 0.65rem;
+    }
+
+    .portrait-caption img {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.6rem;
+    }
+
+    .portrait-caption strong {
+      font-size: 0.8rem;
+    }
+
+    .portrait-caption small {
+      font-size: 0.68rem;
+    }
+
+    .hero-proof-grid {
+      gap: 0.35rem;
+    }
+
+    .hero-proof-grid span {
+      max-width: 6rem;
+      font-size: 0.62rem;
+    }
+
+    .spotlight-card {
+      min-height: 17rem;
+    }
+
+    .tool-library {
+      padding: 1rem;
+    }
+
+    .faq-list summary {
+      padding: 0.9rem;
+      font-size: 0.84rem;
+    }
+
+    .faq-list details > p {
+      padding: 0 0.9rem 1rem;
+      font-size: 0.82rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spotlight-card,
+    .section-link,
+    .faq-chevron::before {
+      transition: none;
     }
   }
 </style>
@@ -437,6 +1192,26 @@ const totalToolCount = tools.length + 1;
   };
 
   search?.addEventListener('input', updateTools);
+  if (window.location.hash === '#tool-search' && search) {
+    window.requestAnimationFrame(() => search.focus({ preventScroll: true }));
+  }
+
+  document.addEventListener('keydown', (event) => {
+    const key = event.key.toLowerCase();
+    const isShortcut = (event.metaKey || event.ctrlKey) && key === 'k';
+    const target = event.target;
+    const isEditing =
+      target instanceof HTMLElement &&
+      (target.isContentEditable || target.closest('input, textarea, select'));
+    const isSlashShortcut = event.key === '/' && !event.metaKey && !event.ctrlKey && !isEditing;
+
+    if ((isShortcut || isSlashShortcut) && search) {
+      event.preventDefault();
+      search.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      search.focus({ preventScroll: true });
+    }
+  });
+
   filters.forEach((filter) => {
     filter.addEventListener('click', () => {
       selectedCategory = filter.dataset.category ?? 'all';
