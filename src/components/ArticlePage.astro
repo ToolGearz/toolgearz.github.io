@@ -2,7 +2,7 @@
 import CoreToolLinks from './CoreToolLinks.astro';
 import { getToolPath } from '../utils/tool-url';
 
-const { post, tool, relatedPosts = [], toc = [] } = Astro.props;
+const { post, tool, toolPath = getToolPath(tool.id), relatedPosts = [], toc = [] } = Astro.props;
 ---
 
 <article class="article-shell">
@@ -11,7 +11,7 @@ const { post, tool, relatedPosts = [], toc = [] } = Astro.props;
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="/">Home</a>
         <span aria-hidden="true">›</span>
-        <a href={getToolPath(tool.id)}>{tool.title}</a>
+        <a href={toolPath}>{tool.title}</a>
       </nav>
 
       <div class="article-header">
@@ -72,7 +72,7 @@ const { post, tool, relatedPosts = [], toc = [] } = Astro.props;
       )}
 
       <div class="post-actions">
-        <a class="button secondary" href={getToolPath(tool.id)}>Open {tool.title}</a>
+        <a class="button secondary" href={toolPath}>Open {tool.title}</a>
         <a class="button" href="/free-online-tools/">Browse all tools</a>
       </div>
     </main>

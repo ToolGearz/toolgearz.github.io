@@ -62,9 +62,9 @@ const getCategory = (toolId: string, category: string) => {
   return 'Developer & Code';
 };
 const homeTools = newestTools;
-const directoryTools = homeTools.slice(0, 11);
-const totalToolCount = tools.length + 1;
-const directoryToolCount = directoryTools.length + 1;
+const directoryTools = homeTools.slice(0, 10);
+const totalToolCount = tools.length + 2;
+const directoryToolCount = directoryTools.length + 2;
 const getToolPagePath = (toolId: string) => `/tools/${toolId}/`;
 const spotlightToolIds = [
   'json-formatter',
@@ -84,6 +84,13 @@ const spotlightTools = spotlightToolIds
   .map((toolId) => tools.find((tool) => tool.id === toolId))
   .filter((tool): tool is (typeof tools)[number] => tool !== undefined);
 const spotlightCards = [
+  {
+    href: '/tools/semi-truck-fuel-cost-calculator/',
+    title: 'Semi Truck Fuel Cost & Surcharge Calculator',
+    category: 'Calculators & Finance',
+    description: 'Estimate commercial truck fuel costs, fuel surcharges, and idling expenses.',
+    icon: '🚛',
+  },
   ...spotlightTools.map((tool) => ({
     href: getToolPagePath(tool.id),
     title: spotlightToolTitles[tool.id] ?? tool.title,
@@ -140,6 +147,12 @@ const spotlightCards = [
                 <div id="tool-search-results" class="mt-2 hidden max-h-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10" aria-label="Matching tools">
                   <p id="tool-search-status" class="px-3 py-2 text-xs font-semibold text-slate-500" aria-live="polite"></p>
                   <ul class="grid gap-1">
+                    <li data-search-option data-category="Calculators &amp; Finance" data-search="semi truck fuel cost surcharge calculator HGV lorry diesel MPG idling">
+                      <a href="/tools/semi-truck-fuel-cost-calculator/" class="block rounded-xl px-3 py-2.5 transition hover:bg-indigo-50 focus-visible:bg-indigo-50 focus-visible:outline-none">
+                        <span class="block text-sm font-bold text-slate-900">Semi Truck Fuel Cost &amp; Surcharge Calculator</span>
+                        <span class="mt-0.5 block line-clamp-1 text-xs leading-5 text-slate-500">Estimate commercial truck fuel costs, surcharges, and idling expenses.</span>
+                      </a>
+                    </li>
                     <li data-search-option data-category="Calculators &amp; Finance" data-search="moving truck fuel cost calculator u-haul penske budget fuel gas travel">
                       <a href="/tools/moving-truck-fuel-cost-calculator/" class="block rounded-xl px-3 py-2.5 transition hover:bg-indigo-50 focus-visible:bg-indigo-50 focus-visible:outline-none">
                         <span class="block text-sm font-bold text-slate-900">Moving Truck Fuel Cost Calculator</span>
@@ -162,6 +175,7 @@ const spotlightCards = [
               </div>
               <div class="popular-tools mt-5 flex flex-wrap items-center justify-center gap-2 text-xs sm:mt-6">
                 <span class="mr-1 font-bold text-slate-500">Popular:</span>
+                <a href="/tools/semi-truck-fuel-cost-calculator/">Semi Truck Fuel Calculator</a>
                 <a href="/tools/json-formatter/">JSON Formatter</a>
                 <a href="/tools/svg-formatter/">SVG Optimizer</a>
                 <a href="/tools/uuid-generator/">UUID Generator</a>
@@ -239,6 +253,22 @@ const spotlightCards = [
         Showing all {directoryToolCount} tools
       </p>
       <div id="tool-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <a
+          href="/tools/semi-truck-fuel-cost-calculator/"
+          aria-label="Open Semi Truck Fuel Cost and Surcharge Calculator: Estimate commercial truck fuel costs, fuel surcharges, and idling expenses."
+          data-tool-card
+          data-category="Calculators &amp; Finance"
+          data-search="semi truck fuel cost surcharge calculator HGV lorry diesel MPG idling"
+          class="tool-card group flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-4"
+        >
+          <span class="tool-card-icon mb-3 grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 text-base font-semibold text-indigo-700 transition-transform duration-200 group-hover:scale-105" aria-hidden="true">🚛</span>
+          <h3 class="tool-card-title min-w-0 text-base font-extrabold leading-snug text-slate-950 transition-colors group-hover:text-indigo-700">Semi Truck Fuel Cost &amp; Surcharge Calculator</h3>
+          <p class="tool-card-description mt-2 line-clamp-3 min-w-0 text-sm leading-relaxed text-slate-600">Estimate commercial truck fuel costs, freight fuel surcharges, and idling expenses.</p>
+          <div class="tool-card-footer mt-auto flex min-w-0 items-center justify-center gap-3 border-t border-slate-100 pt-3">
+            <span class="tool-card-category shrink-0 whitespace-nowrap text-[11px] font-semibold leading-tight text-slate-500">Calculators &amp; Finance</span>
+            <span class="launch-link inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-bold text-indigo-600">Open <span class="launch-arrow inline-block transition-transform duration-200" aria-hidden="true">→</span></span>
+          </div>
+        </a>
         <a
           href="/tools/moving-truck-fuel-cost-calculator/"
           aria-label="Open Moving Truck Fuel Cost Calculator: Estimate fuel costs for U-Haul, Penske, and Budget trucks."

@@ -4,10 +4,7 @@ import { removedPostSlugs } from './data/removed-posts';
 const removedPostSlugSet = new Set<string>(removedPostSlugs);
 
 export const onRequest = defineMiddleware((context, next) => {
-  const { pathname, search } = new URL(context.request.url);
-  if (pathname === '/blog' || pathname === '/blog/') {
-    return new Response('The blog archive has been removed.', { status: 410 });
-  }
+  const { pathname } = new URL(context.request.url);
   if (!pathname.startsWith('/blog/')) return next();
 
   const canonicalPath = pathname.replace(/\/+$/, '') || '/';
@@ -25,6 +22,5 @@ export const onRequest = defineMiddleware((context, next) => {
     });
   }
 
-  if (!pathname.endsWith('/')) return next();
-  return context.redirect(`${canonicalPath}${search}`, 301);
+  return next();
 });

@@ -12,6 +12,7 @@ export const siteConfig = {
 
 export const navItems = [
   { label: 'Tools', href: '/' },
+  { label: 'Blog', href: '/blog/' },
   { label: 'Services', href: '/services/' },
   { label: 'About', href: '/about/' },
   { label: 'Contact', href: '/contact/' },

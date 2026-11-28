@@ -2,7 +2,11 @@ import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { tools } from './data/tools';
 
-const toolIds = new Set(tools.map(({ id }) => id));
+const toolIds = new Set([
+  ...tools.map(({ id }) => id),
+  'moving-truck-fuel-cost-calculator',
+  'semi-truck-fuel-cost-calculator',
+]);
 
 const blog = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),

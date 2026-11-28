@@ -1,0 +1,172 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import Navbar from '../../components/Navbar.astro';
+import Footer from '../../components/Footer.astro';
+import { getBlogEntrySlug, getBlogPostPath } from '../../utils/blog';
+
+const posts = (await getCollection('blog')).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const blogSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: 'ToolGearz Blog',
+  description: 'Practical guides for online tools, productivity, and everyday workflows.',
+  url: new URL('/blog/', Astro.site).href,
+  publisher: {
+    '@type': 'Organization',
+    name: 'ToolGearz',
+    url: 'https://toolgearz.online/',
+  },
+};
+---
+
+<Layout
+  title="Blog | Practical Tool Guides & Tips | ToolGearz"
+  description="Helpful, step-by-step guides for using online tools, planning everyday tasks, and getting more from your workflow."
+  url="/blog/"
+  headSchemas={[blogSchema]}
+>
+  <Navbar />
+  <main class="blog-index">
+    <header class="blog-hero">
+      <p class="eyebrow">ToolGearz Blog</p>
+      <h1>Practical guides for getting things done</h1>
+      <p>Clear answers, useful examples, and tools that make everyday work simpler.</p>
+    </header>
+
+    {posts.length > 0 ? (
+      <section class="post-list" aria-label="Blog posts">
+        {posts.map((post) => {
+          const slug = getBlogEntrySlug(post);
+          const date = post.data.pubDate.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          });
+
+          return (
+            <article class="post-card" data-blog-post>
+              <div class="post-card-content">
+                <p class="post-date">{date} <span aria-hidden="true">·</span> Tool guide</p>
+                <h2><a href={getBlogPostPath(slug)}>{post.data.title}</a></h2>
+                <p class="post-description">{post.data.description}</p>
+                <a class="read-link" href={getBlogPostPath(slug)}>
+                  Read the guide <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </section>
+    ) : (
+      <p class="empty-state">New practical guides are on the way.</p>
+    )}
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .blog-index {
+    padding: 3.5rem 0 1rem;
+  }
+
+  .blog-hero {
+    max-width: 760px;
+    margin: 0 auto 2.5rem;
+    text-align: center;
+  }
+
+  .blog-hero h1 {
+    margin: 0;
+    font-size: clamp(2.1rem, 5vw, 3.4rem);
+    font-weight: 850;
+    letter-spacing: -0.05em;
+    line-height: 1.08;
+  }
+
+  .blog-hero > p:last-child {
+    max-width: 58ch;
+    margin: 1rem auto 0;
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1.75;
+  }
+
+  .post-list {
+    display: grid;
+    max-width: 900px;
+    gap: 1rem;
+    margin: 0 auto;
+  }
+
+  .post-card {
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    background: var(--surface);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.045);
+    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
+
+  .post-card:hover {
+    transform: translateY(-2px);
+    border-color: #c7d2fe;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+  }
+
+  .post-card-content {
+    padding: clamp(1.25rem, 4vw, 2rem);
+  }
+
+  .post-date {
+    margin: 0 0 0.65rem;
+    color: #6366f1;
+    font-size: 0.75rem;
+    font-weight: 750;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .post-card h2 {
+    margin: 0;
+    font-size: clamp(1.25rem, 3vw, 1.7rem);
+    letter-spacing: -0.035em;
+    line-height: 1.25;
+  }
+
+  .post-card h2 a {
+    color: var(--text-strong);
+  }
+
+  .post-description {
+    margin: 0.75rem 0 1rem;
+    color: var(--muted);
+    line-height: 1.75;
+  }
+
+  .read-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.9rem;
+    font-weight: 750;
+  }
+
+  .empty-state {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--surface);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  @media (max-width: 760px) {
+    .blog-index {
+      padding-top: 2.5rem;
+    }
+  }
+</style>

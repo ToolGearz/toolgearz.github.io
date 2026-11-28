@@ -23,7 +23,20 @@ const entry = entries.find((item) => getBlogEntrySlug(item) === slug);
 
 if (!entry) throw new Error(`Blog guide not found for generated path: ${slug}`);
 
-const tool = tools.find(({ id }) => id === entry.data.toolId);
+const tool = tools.find(({ id }) => id === entry.data.toolId) ??
+  (entry.data.toolId === 'moving-truck-fuel-cost-calculator'
+    ? {
+        id: entry.data.toolId,
+        title: 'Moving Truck Fuel Cost Calculator',
+        description: 'Estimate fuel costs for U-Haul, Penske, and Budget moving trucks.',
+      }
+    : entry.data.toolId === 'semi-truck-fuel-cost-calculator'
+    ? {
+        id: entry.data.toolId,
+        title: 'Semi Truck Fuel Cost & Surcharge Calculator',
+        description: 'Estimate fuel costs, freight fuel surcharges, and idling expenses for semi trucks and HGVs.',
+      }
+    : undefined);
 if (!tool) throw new Error(`Blog guide references an unknown tool: ${entry.data.toolId}`);
 
 const pubDate = entry.data.pubDate instanceof Date ? entry.data.pubDate : new Date(entry.data.pubDate);
@@ -67,12 +80,50 @@ const relatedPosts = entries
     description: item.data.description,
   }));
 const { Content } = await render(entry);
+const canonicalUrl = new URL(getBlogPostPath(post.slug), Astro.site).href;
+const blogPostingSchema = {
+  '@context': 'https://schema.org',
+  '@type': ['Article', 'BlogPosting'],
+  headline: post.title,
+  description: post.description,
+  datePublished: pubDate.toISOString(),
+  dateModified: pubDate.toISOString(),
+  author: {
+    '@type': 'Person',
+    name: post.author,
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'ToolGearz',
+    url: 'https://toolgearz.online/',
+  },
+  mainEntityOfPage: {
+    '@type': 'WebPage',
+    '@id': canonicalUrl,
+  },
+};
 ---
 
-<Layout title={`${post.title} | ToolGearz`} description={post.description} url={getBlogPostPath(post.slug)} image={post.image}>
+<Layout
+  title={`${post.title} | ToolGearz`}
+  description={post.description}
+  url={getBlogPostPath(post.slug)}
+  image={post.image}
+  headSchemas={[blogPostingSchema]}
+>
   <Navbar />
   <main>
-    <ArticlePage post={post} tool={tool} relatedPosts={relatedPosts} toc={toc}>
+    <ArticlePage
+      post={post}
+      tool={tool}
+      toolPath={entry.data.toolId === 'moving-truck-fuel-cost-calculator'
+        ? '/tools/moving-truck-fuel-cost-calculator/'
+        : entry.data.toolId === 'semi-truck-fuel-cost-calculator'
+        ? '/tools/semi-truck-fuel-cost-calculator/'
+        : undefined}
+      relatedPosts={relatedPosts}
+      toc={toc}
+    >
       <Content />
     </ArticlePage>
   </main>
