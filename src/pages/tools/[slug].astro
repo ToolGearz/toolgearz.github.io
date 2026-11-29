@@ -3,10 +3,11 @@ import Layout from '../../layouts/Layout.astro';
 import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
 import ToolGuide from '../../components/ToolGuide.astro';
+import ToolComponentRenderer from '../../components/ToolComponentRenderer';
 import { tools, type Tool } from '../../data/tools';
+import { standaloneToolsNewestFirst, type StandaloneTool } from '../../data/standalone-tools';
 import { toolGuides } from '../../data/tool-guides';
 import { getToolPath } from '../../utils/tool-url';
-import '../../styles/global.css';
 
 export const prerender = true;
 
@@ -34,26 +35,69 @@ export function getStaticPaths() {
     'html-minifier',
     'text-to-speech',
   ]);
-  return tools.filter((tool) => !dedicatedToolPages.has(tool.id)).map((tool) => ({
-    params: { slug: tool.id },
-    props: { tool },
-  }));
+  return [
+    ...tools.filter((tool) => !dedicatedToolPages.has(tool.id)).map((tool) => ({
+      params: { slug: tool.id },
+      props: { tool },
+    })),
+    ...standaloneToolsNewestFirst
+      .filter((tool) => tool.component)
+      .map((tool) => ({
+        params: { slug: tool.id },
+        props: { componentToolId: tool.id },
+      })),
+  ];
 }
 
-const { tool } = Astro.props as { tool: Tool };
-const guide = toolGuides[tool.id];
+const { tool, componentToolId } = Astro.props as {
+  tool?: Tool;
+  componentToolId?: string;
+};
+const componentTool = standaloneToolsNewestFirst.find(({ id }) => id === componentToolId);
+const pageTool: Tool | StandaloneTool | undefined = componentTool ?? tool;
+const guide = pageTool ? toolGuides[pageTool.id] : undefined;
+const canonicalUrl = componentTool?.href ?? (tool ? getToolPath(tool.id) : undefined);
 
-if (!guide) {
+if (!pageTool || !canonicalUrl) {
+  throw new Error('Tool route is missing its metadata or canonical URL.');
+}
+
+if (componentToolId && !componentTool?.component) {
+  throw new Error(`Missing component manifest entry for tool: ${componentToolId}`);
+}
+
+if (tool && !guide) {
   throw new Error(`Missing guide content for tool: ${tool.id}`);
 }
 ---
 
 <Layout
-  title={`${tool.title} | ToolGearz`}
-  description={tool.description}
-  url={getToolPath(tool.id)}
+  title={`${pageTool.title} | ToolGearz`}
+  description={pageTool.description}
+  url={canonicalUrl}
 >
   <Navbar />
+  {componentTool?.component ? (
+    <main class="mx-auto w-[min(1180px,calc(100%-2rem))] pb-16">
+      <header class="py-12 sm:py-16">
+        <a href="/free-online-tools/" class="text-sm font-bold text-indigo-800 hover:text-indigo-950">← All tools</a>
+        <div class="mt-7 flex items-start gap-4">
+          <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-indigo-100 bg-indigo-50 px-2 text-2xl font-bold text-indigo-700" aria-hidden="true">
+            {componentTool.icon}
+          </span>
+          <div>
+            <p class="mb-2 text-xs font-extrabold uppercase tracking-[0.16em] text-indigo-800">
+              {componentTool.category} · Runs in your browser
+            </p>
+            <h1 class="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{componentTool.title}</h1>
+            <p class="mt-3 max-w-2xl leading-7 text-slate-600">{componentTool.description}</p>
+          </div>
+        </div>
+      </header>
+      <ToolComponentRenderer client:load component={componentTool.component} />
+      {guide && <ToolGuide toolId={componentTool.id} guide={guide} />}
+    </main>
+  ) : tool ? (
   <main class="mx-auto w-[min(900px,calc(100%-2rem))] pb-12">
     <>
         <div class="pb-8 pt-12 sm:pt-16">
@@ -286,6 +330,7 @@ if (!guide) {
         <ToolGuide toolId={tool.id} guide={guide} />
     </>
   </main>
+  ) : null}
   <Footer />
 </Layout>
 

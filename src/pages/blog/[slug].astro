@@ -5,6 +5,7 @@ import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
 import ArticlePage from '../../components/ArticlePage.astro';
 import { tools } from '../../data/tools';
+import { standaloneToolsNewestFirst } from '../../data/standalone-tools';
 import { getReadingTime, resolveImagePath } from '../../utils/image';
 import { getBlogEntrySlug, getBlogPostPath } from '../../utils/blog';
 
@@ -23,20 +24,8 @@ const entry = entries.find((item) => getBlogEntrySlug(item) === slug);
 
 if (!entry) throw new Error(`Blog guide not found for generated path: ${slug}`);
 
-const tool = tools.find(({ id }) => id === entry.data.toolId) ??
-  (entry.data.toolId === 'moving-truck-fuel-cost-calculator'
-    ? {
-        id: entry.data.toolId,
-        title: 'Moving Truck Fuel Cost Calculator',
-        description: 'Estimate fuel costs for U-Haul, Penske, and Budget moving trucks.',
-      }
-    : entry.data.toolId === 'semi-truck-fuel-cost-calculator'
-    ? {
-        id: entry.data.toolId,
-        title: 'Semi Truck Fuel Cost & Surcharge Calculator',
-        description: 'Estimate fuel costs, freight fuel surcharges, and idling expenses for semi trucks and HGVs.',
-      }
-    : undefined);
+const standaloneTool = standaloneToolsNewestFirst.find(({ id }) => id === entry.data.toolId);
+const tool = tools.find(({ id }) => id === entry.data.toolId) ?? standaloneTool;
 if (!tool) throw new Error(`Blog guide references an unknown tool: ${entry.data.toolId}`);
 
 const pubDate = entry.data.pubDate instanceof Date ? entry.data.pubDate : new Date(entry.data.pubDate);
@@ -116,11 +105,7 @@ const blogPostingSchema = {
     <ArticlePage
       post={post}
       tool={tool}
-      toolPath={entry.data.toolId === 'moving-truck-fuel-cost-calculator'
-        ? '/tools/moving-truck-fuel-cost-calculator/'
-        : entry.data.toolId === 'semi-truck-fuel-cost-calculator'
-        ? '/tools/semi-truck-fuel-cost-calculator/'
-        : undefined}
+      toolPath={standaloneTool?.href}
       relatedPosts={relatedPosts}
       toc={toc}
     >

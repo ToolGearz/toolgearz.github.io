@@ -5,6 +5,7 @@ import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
 import { getBlogEntrySlug, getBlogPostPath } from '../../utils/blog';
 
+// Keep new posts first by assigning the newest pubDate in their frontmatter.
 const posts = (await getCollection('blog')).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );

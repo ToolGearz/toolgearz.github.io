@@ -1,11 +1,11 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { tools } from './data/tools';
+import { standaloneToolsNewestFirst } from './data/standalone-tools';
 
 const toolIds = new Set([
   ...tools.map(({ id }) => id),
-  'moving-truck-fuel-cost-calculator',
-  'semi-truck-fuel-cost-calculator',
+  ...standaloneToolsNewestFirst.map(({ id }) => id),
 ]);
 
 const blog = defineCollection({

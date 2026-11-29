@@ -1,8 +1,10 @@
 ---
 import { siteConfig } from '../data/site';
 import Analytics from '../components/Analytics.astro';
+import { standaloneToolsNewestFirst } from '../data/standalone-tools';
 import { getToolSeo } from '../data/tool-seo';
 import { getToolIdBySlug, isImageCompressorVariantSlug } from '../utils/tool-url';
+import '../styles/global.css';
 
 const {
   title = 'ToolGearz | Free Online Tools & Utilities',
@@ -21,16 +23,28 @@ const canonicalPath = canonicalSourcePath === '/'
   ? '/'
   : `/${canonicalSourcePath.split('/').filter(Boolean).map((part) => part.toLowerCase()).join('/')}/`;
 const canonical = new URL(canonicalPath, siteUrl).href;
-const pageSlug = canonicalPath.split('/').filter(Boolean)[0] ?? '';
-const toolId = getToolIdBySlug(pageSlug);
-const toolMetadata = toolId ? getToolSeo(toolId) : null;
+const pathSegments = canonicalPath.split('/').filter(Boolean);
+const pageSlug = pathSegments[0] ?? '';
+const routeToolSlug = pageSlug === 'tools' ? pathSegments[1] ?? '' : pageSlug;
+const toolId = getToolIdBySlug(routeToolSlug);
+const componentTool = standaloneToolsNewestFirst.find(
+  (tool) => tool.component && tool.id === routeToolSlug,
+);
+const toolMetadata = toolId
+  ? getToolSeo(toolId)
+  : componentTool
+    ? {
+        title: `${componentTool.title} | ${siteConfig.siteName}`,
+        description: componentTool.description,
+      }
+    : null;
 const brandSuffix = `| ${siteConfig.siteName}`;
 const requestedTitle = String(toolMetadata?.title ?? title).trim();
 const pageTitle = requestedTitle.toLowerCase().endsWith(brandSuffix.toLowerCase())
   ? requestedTitle
   : `${requestedTitle} ${brandSuffix}`;
 const pageDescription = String(toolMetadata?.description ?? description).trim();
-const isToolPage = Boolean(toolId || isImageCompressorVariantSlug(pageSlug));
+const isToolPage = Boolean(toolId || componentTool || isImageCompressorVariantSlug(pageSlug));
 const websiteSchema = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',

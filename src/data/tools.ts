@@ -50,6 +50,7 @@ export interface ClientTool extends ToolBase {
 
 export type Tool = AiTool | ClientTool;
 
+// Append newly registered tools here so newestTools puts them first.
 export const tools: Tool[] = [
   {
     id: 'youtube-script-generator',
@@ -414,5 +415,5 @@ export const coreToolIds: string[] = [
   'text-to-speech',
 ];
 
-// Keep tools in launch order; append new entries so they appear first in listings.
+// Reverse registration order for newest-first listings.
 export const newestTools = [...tools].reverse();

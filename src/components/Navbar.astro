@@ -1,6 +1,7 @@
 ---
 import { navItems } from '../data/site';
 import { newestTools } from '../data/tools';
+import { standaloneToolsNewestFirst } from '../data/standalone-tools';
 import { getToolPath } from '../utils/tool-url';
 
 const { pathname } = Astro.url;
@@ -33,14 +34,11 @@ const isActive = (href: string) => {
             <details class:list={['tools-menu', 'primary-tools-menu', pathname.startsWith('/free-online-tools/') || pathname.startsWith('/tools/') || pathname === '/' || newestTools.some((tool) => pathname === getToolPath(tool.id)) ? 'active' : '']}>
               <summary>Tools</summary>
               <div class="tools-menu-panel primary-tools-menu-panel">
-              <a class="all-tools-menu-link" href="/free-online-tools/">All Tools <span>{newestTools.length + 2}</span></a>
+              <a class="all-tools-menu-link" href="/free-online-tools/">All Tools <span>{newestTools.length + standaloneToolsNewestFirst.length}</span></a>
                 <div class="tools-menu-divider" aria-hidden="true"></div>
-                <a href="/tools/semi-truck-fuel-cost-calculator/" aria-current={pathname === '/tools/semi-truck-fuel-cost-calculator/' ? 'page' : undefined}>
-                  Semi Truck Fuel Cost &amp; Surcharge Calculator
-                </a>
-                <a href="/tools/moving-truck-fuel-cost-calculator/" aria-current={pathname === '/tools/moving-truck-fuel-cost-calculator/' ? 'page' : undefined}>
-                  Moving Truck Fuel Cost Calculator
-                </a>
+                {standaloneToolsNewestFirst.map((tool) => (
+                  <a href={tool.href} aria-current={pathname === tool.href ? 'page' : undefined}>{tool.title}</a>
+                ))}
                 {newestTools.map((tool) => (
                   <a href={getToolPath(tool.id)} aria-current={pathname === getToolPath(tool.id) ? 'page' : undefined}>
                     {tool.title}
@@ -55,8 +53,7 @@ const isActive = (href: string) => {
         <details class="tools-menu">
           <summary>Quick tools</summary>
           <div class="tools-menu-panel">
-            <a href="/tools/semi-truck-fuel-cost-calculator/">Semi Truck Fuel Cost Calculator</a>
-            <a href="/tools/moving-truck-fuel-cost-calculator/">Moving Truck Fuel Calculator</a>
+            {standaloneToolsNewestFirst.map((tool) => <a href={tool.href}>{tool.title}</a>)}
             <a href="/free-online-tools/">All Tools</a>
             <a href={getToolPath('text-formatter')}>Text Formatter</a>
             <a href={getToolPath('json-formatter')}>JSON Prettifier</a>
