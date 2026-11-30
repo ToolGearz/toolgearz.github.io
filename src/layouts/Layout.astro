@@ -13,6 +13,8 @@ const {
   image = '/images/og-default.png',
   analytics = true,
   headSchemas = [],
+  ogTitle,
+  ogDescription,
 } = Astro.props;
 
 const siteUrl = Astro.site?.origin ?? new URL(siteConfig.domain).origin;
@@ -44,6 +46,8 @@ const pageTitle = requestedTitle.toLowerCase().endsWith(brandSuffix.toLowerCase(
   ? requestedTitle
   : `${requestedTitle} ${brandSuffix}`;
 const pageDescription = String(toolMetadata?.description ?? description).trim();
+const socialTitle = String(ogTitle ?? pageTitle).trim();
+const socialDescription = String(ogDescription ?? pageDescription).trim();
 const isToolPage = Boolean(toolId || componentTool || isImageCompressorVariantSlug(pageSlug));
 const websiteSchema = {
   '@context': 'https://schema.org',
@@ -84,15 +88,15 @@ const webApplicationSchema = isToolPage
     ))}
     <title>{pageTitle}</title>
     <meta property="og:site_name" content={siteConfig.siteName} />
-    <meta property="og:title" content={pageTitle} />
-    <meta property="og:description" content={pageDescription} />
+    <meta property="og:title" content={socialTitle} />
+    <meta property="og:description" content={socialDescription} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={socialImage} />
     <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={pageTitle} />
-    <meta name="twitter:description" content={pageDescription} />
+    <meta name="twitter:title" content={socialTitle} />
+    <meta name="twitter:description" content={socialDescription} />
     <meta name="twitter:image" content={socialImage} />
     {analytics && <Analytics />}
   </head>

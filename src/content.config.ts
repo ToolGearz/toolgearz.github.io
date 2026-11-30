@@ -14,10 +14,20 @@ const blog = defineCollection({
     title: z.string(),
     description: z.string(),
     pubDate: z.coerce.date(),
+    updatedDate: z.coerce.date().optional(),
     toolId: z.string().refine((id) => toolIds.has(id), 'Choose a tool in the site registry.'),
     author: z.string(),
     heroImage: z.string().optional(),
-    slug: z.string().optional()
+    slug: z.string().optional(),
+    metaTitle: z.string().optional(),
+    canonical: z.string().url().optional(),
+    category: z.string().optional(),
+    primaryKeyword: z.string().optional(),
+    secondaryKeywords: z.array(z.string()).optional(),
+    ogTitle: z.string().optional(),
+    ogDescription: z.string().optional(),
+    readingTime: z.string().optional(),
+    draft: z.boolean().optional(),
   })
 });
 
