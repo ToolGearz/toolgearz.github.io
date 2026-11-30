@@ -6,11 +6,39 @@ export interface StandaloneTool {
   icon: string;
   href: string;
   component?: string;
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 // Add React tools as src/components/tools/<component>.tsx and register their component here.
 // Keep newest standalone routes first.
 export const standaloneToolsNewestFirst: StandaloneTool[] = [
+  {
+    id: 'urdu-message-rewriter-tone-editor',
+    title: 'Urdu Message Rewriter & Tone Editor',
+    description:
+      'Rewrite Urdu and Roman Urdu messages in a polite, professional, friendly, or concise tone.',
+    category: 'Text & Writing',
+    icon: 'ا',
+    href: '/tools/urdu-message-rewriter-tone-editor/',
+    component: 'UrduMessageRewriterToneEditor',
+    seoTitle: 'Roman Urdu Message Rewriter & Tone Editor | ToolGearz',
+    seoDescription:
+      'Rewrite WhatsApp replies and client messages in Urdu or Roman Urdu with polite, professional, friendly, or concise tone options. Free, private browser tool—no uploads.',
+  },
+  {
+    id: 'text-hash-html-entities-converter',
+    title: 'Text Hash & HTML Entity Converter',
+    description:
+      'Generate SHA text hashes or encode and decode HTML entities in one free, private browser tool.',
+    category: 'Developer & Code',
+    icon: '🔣',
+    href: '/tools/text-hash-html-entities-converter/',
+    component: 'TextHashHtmlEntitiesTool',
+    seoTitle: 'Online Text Hash Generator & HTML Entity Converter | ToolGearz',
+    seoDescription:
+      'Generate SHA-256, SHA-512, SHA-384, or SHA-1 text hashes, then encode or decode HTML entities in one free browser tool. No uploads; named, decimal, and hex formats.',
+  },
   {
     id: 'freight-rate-per-mile-calculator',
     title: 'Freight Rate Per Mile & Load Profit Calculator',

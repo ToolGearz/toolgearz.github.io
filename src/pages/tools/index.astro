@@ -9,7 +9,11 @@ import { standaloneToolsNewestFirst } from '../../data/standalone-tools';
 import { getToolPath } from '../../utils/tool-url';
 import '../../styles/global.css';
 
-const categories = [...new Set([...tools.map(({ category }) => category), 'Moving & travel'])];
+const categories = [...new Set([
+  ...tools.map(({ category }) => category),
+  ...standaloneToolsNewestFirst.map(({ category }) => category),
+  'Moving & travel',
+])];
 const totalToolCount = tools.length + standaloneToolsNewestFirst.length;
 ---
 

@@ -35,7 +35,7 @@ export function getStaticPaths() {
     'html-minifier',
     'text-to-speech',
   ]);
-  return [
+  const paths = [
     ...tools.filter((tool) => !dedicatedToolPages.has(tool.id)).map((tool) => ({
       params: { slug: tool.id },
       props: { tool },
@@ -47,6 +47,11 @@ export function getStaticPaths() {
         props: { componentToolId: tool.id },
       })),
   ];
+  const slugs = paths.map(({ params }) => params.slug);
+  if (new Set(slugs).size !== slugs.length) {
+    throw new Error('Registered tool component slugs must be unique.');
+  }
+  return paths;
 }
 
 const { tool, componentToolId } = Astro.props as {

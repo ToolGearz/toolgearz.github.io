@@ -34,8 +34,8 @@ const toolMetadata = toolId
   ? getToolSeo(toolId)
   : componentTool
     ? {
-        title: `${componentTool.title} | ${siteConfig.siteName}`,
-        description: componentTool.description,
+        title: componentTool.seoTitle ?? `${componentTool.title} | ${siteConfig.siteName}`,
+        description: componentTool.seoDescription ?? componentTool.description,
       }
     : null;
 const brandSuffix = `| ${siteConfig.siteName}`;
