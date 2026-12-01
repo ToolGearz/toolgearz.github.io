@@ -28,6 +28,7 @@ const blog = defineCollection({
     ogDescription: z.string().optional(),
     readingTime: z.string().optional(),
     draft: z.boolean().optional(),
+    tags: z.array(z.string()).optional(),
   })
 });
 

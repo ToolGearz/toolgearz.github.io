@@ -14,6 +14,19 @@ export interface StandaloneTool {
 // Keep newest standalone routes first.
 export const standaloneToolsNewestFirst: StandaloneTool[] = [
   {
+    id: 'image-website-compressor',
+    title: 'Image & Website Asset Compressor',
+    description:
+      'Compress images for email, forms, and websites, plus minify HTML, CSS, and JavaScript locally in your browser.',
+    category: 'Image & media',
+    icon: '🖼️',
+    href: '/tools/image-website-compressor/',
+    component: 'ImageWebsiteCompressor',
+    seoTitle: 'Image Compressor for Email & Websites | ToolGearz',
+    seoDescription:
+      'Compress images for email, websites, and upload limits with WebP, JPEG, PNG, resize presets, and target file-size controls. Free browser-based tool with no uploads.',
+  },
+  {
     id: 'urdu-message-rewriter-tone-editor',
     title: 'Urdu Message Rewriter & Tone Editor',
     description:
