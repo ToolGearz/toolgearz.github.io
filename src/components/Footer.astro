@@ -2,6 +2,8 @@
 import { siteConfig } from '../data/site';
 import { standaloneToolsNewestFirst } from '../data/standalone-tools';
 import SocialLinks from './SocialLinks.astro';
+
+const newestFooterTools = standaloneToolsNewestFirst.slice(0, 6);
 ---
 
 <footer class="site-footer">
@@ -24,11 +26,7 @@ import SocialLinks from './SocialLinks.astro';
 
     <div class="footer-column">
       <h3>Popular Tools</h3>
-      {standaloneToolsNewestFirst.map((tool) => <a href={tool.href}>{tool.title}</a>)}
-      <a href="/tools/svg-formatter/">SVG Formatter</a>
-      <a href="/tools/text-to-speech/">Text to Speech</a>
-      <a href="/tools/uuid-generator/">UUID Generator</a>
-      <a href="/tools/url-encoder-decoder/">URL Encoder/Decoder</a>
+      {newestFooterTools.map((tool) => <a href={tool.href}>{tool.title}</a>)}
       <a class="footer-all-tools" href="/free-online-tools/">All tools <span aria-hidden="true">→</span></a>
     </div>
 
