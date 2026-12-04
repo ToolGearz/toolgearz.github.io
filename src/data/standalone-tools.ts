@@ -6,6 +6,7 @@ export interface StandaloneTool {
   icon: string;
   href: string;
   component?: string;
+  purpose?: string;
   seoTitle?: string;
   seoDescription?: string;
 }
@@ -13,6 +14,104 @@ export interface StandaloneTool {
 // Add React tools as src/components/tools/<component>.tsx and register their component here.
 // Keep newest standalone routes first.
 export const standaloneToolsNewestFirst: StandaloneTool[] = [
+  {
+    id: 'gate-score-rank-calculator',
+    title: 'GATE Score & Rank Calculator',
+    description:
+      'Estimate GATE marks, normalized score, qualifying cutoff, and probable rank by branch and category.',
+    category: 'Education & careers',
+    icon: 'G',
+    href: '/tools/gate-score-rank-calculator/',
+    component: 'GateScoreRankCalculator',
+    purpose: 'Estimate GATE marks, normalized score, qualifying score, and probable rank',
+    seoTitle: 'GATE Score & Rank Calculator | Free GATE Estimate 2026',
+    seoDescription:
+      'Calculate GATE marks and estimate normalized score and rank by branch and category. Free GATE score calculator for CS, EC, EE, ME, CE, and DA.',
+  },
+  {
+    id: 'kilometer-distance-calculator',
+    title: 'Kilometer Distance Calculator',
+    description:
+      'Calculate straight-line and route distance in kilometers, miles, travel time, and bearing.',
+    category: 'Travel & distance',
+    icon: 'KM',
+    href: '/tools/kilometer-distance-calculator/',
+    component: 'KilometerDistanceCalculator',
+    purpose: 'Find distance in kilometres or miles and estimate route travel details',
+    seoTitle: 'Kilometer Distance Calculator | KM & Miles Route Distance',
+    seoDescription:
+      'Calculate distance in kilometers and miles between cities or coordinates. Add stops and estimate route length, travel time, and bearing instantly.',
+  },
+  {
+    id: 'land-transfer-tax-calculator',
+    title: 'Land Transfer Tax Calculator',
+    description:
+      'Estimate provincial and municipal land transfer tax, first-time buyer rebates, and closing tax.',
+    category: 'Property & tax',
+    icon: '🏠',
+    href: '/tools/land-transfer-tax-calculator/',
+    component: 'LandTransferTaxCalculator',
+    purpose: 'Estimate land transfer tax and first-time buyer rebates on property purchases',
+    seoTitle: 'Land Transfer Tax Calculator Canada | Ontario & BC LTT',
+    seoDescription:
+      'Estimate Ontario, Toronto, and British Columbia land transfer tax or property transfer tax by purchase price, including first-time buyer rebates.',
+  },
+  {
+    id: 'paye-income-tax-calculator',
+    title: 'PAYE Income Tax Calculator',
+    description:
+      'Estimate UK PAYE income tax, National Insurance, take-home pay, and net salary.',
+    category: 'Finance & tax',
+    icon: '£',
+    href: '/tools/paye-income-tax-calculator/',
+    component: 'PayeIncomeTaxCalculator',
+    purpose: 'Calculate UK PAYE income tax, National Insurance, and take-home salary',
+    seoTitle: 'UK PAYE Tax Calculator | Income Tax & National Insurance',
+    seoDescription:
+      'Calculate UK PAYE income tax, National Insurance, annual and monthly take-home salary, and net pay for different tax years or custom tax bands.',
+  },
+  {
+    id: 'simultaneous-equations-calculator',
+    title: 'Simultaneous Equations Calculator',
+    description:
+      'Solve 2×2 and 3×3 simultaneous linear equations using row reduction and exact fractions.',
+    category: 'Math & education',
+    icon: 'xy',
+    href: '/tools/simultaneous-equations-calculator/',
+    component: 'SimultaneousEquationsCalculator',
+    purpose: 'Solve two-variable and three-variable simultaneous linear equations',
+    seoTitle: 'Simultaneous Equations Calculator | Solve 2×2 & 3×3',
+    seoDescription:
+      'Solve simultaneous linear equations with 2 or 3 variables. View unique, infinite, or no-solution results with exact fractions and row reduction steps.',
+  },
+  {
+    id: 'social-security-cola-calculator',
+    title: 'Social Security COLA Calculator',
+    description:
+      'Estimate Social Security benefit increases, Medicare deductions, and five-year COLA projections.',
+    category: 'Retirement & benefits',
+    icon: '$',
+    href: '/tools/social-security-cola-calculator/',
+    component: 'SocialSecurityColaCalculator',
+    purpose: 'Estimate Social Security COLA increases and Medicare-adjusted benefits',
+    seoTitle: 'Social Security COLA Calculator | Benefit Increase & Medicare',
+    seoDescription:
+      'Calculate Social Security COLA increases, monthly and annual benefits, Medicare Part B deductions, and five-year benefit projections.',
+  },
+  {
+    id: 'student-finance-repayment-calculator',
+    title: 'Student Finance Repayment Calculator',
+    description:
+      'Estimate UK student loan repayments, interest, write-off date, and lifetime repayment cost.',
+    category: 'Education & finance',
+    icon: '🎓',
+    href: '/tools/student-finance-repayment-calculator/',
+    component: 'StudentFinanceRepaymentCalculator',
+    purpose: 'Estimate UK student loan repayments, interest, and write-off timing',
+    seoTitle: 'UK Student Loan Repayment Calculator | Plan 1, 2, 4 & 5',
+    seoDescription:
+      'Estimate UK student loan repayments under Plans 1, 2, 4, 5, and postgraduate loans based on salary growth, interest, and write-off terms.',
+  },
   {
     id: 'image-website-compressor',
     title: 'Image & Website Asset Compressor',
