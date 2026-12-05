@@ -15,6 +15,34 @@ export interface StandaloneTool {
 // Keep newest standalone routes first.
 export const standaloneToolsNewestFirst: StandaloneTool[] = [
   {
+    id: 'tax-refund-calculator-2022',
+    title: '2022 Tax Refund Calculator',
+    description:
+      'Estimate a 2022 US federal tax refund or balance due using filing status, deductions, tax credits, and withholding.',
+    category: 'Finance & tax',
+    icon: '$',
+    href: '/tools/tax-refund-calculator-2022/',
+    component: 'TaxRefundCalculator2022',
+    purpose: 'Estimate your 2022 federal tax refund or amount owed',
+    seoTitle: '2022 Tax Refund Calculator | Estimate Your Federal Refund',
+    seoDescription:
+      'Estimate your 2022 federal tax refund or balance due with filing status, standard or itemized deductions, tax brackets, credits, and withholding.',
+  },
+  {
+    id: 'nth-term-calculator',
+    title: 'Nth Term & Sequence Calculator',
+    description:
+      'Find the nth term, identify arithmetic, geometric, and quadratic patterns, and calculate sequence sums.',
+    category: 'Math & education',
+    icon: 'aₙ',
+    href: '/tools/nth-term-calculator/',
+    component: 'NthTermCalculator',
+    purpose: 'Identify a number sequence rule and calculate any term or partial sum',
+    seoTitle: 'Nth Term Calculator | Find Sequence Rules & Sums',
+    seoDescription:
+      'Find the nth term and sum of arithmetic, geometric, and quadratic sequences. Enter a number pattern or its parameters to see the formula and steps.',
+  },
+  {
     id: 'gate-score-rank-calculator',
     title: 'GATE Score & Rank Calculator',
     description:
