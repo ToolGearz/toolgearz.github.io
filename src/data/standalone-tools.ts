@@ -15,6 +15,76 @@ export interface StandaloneTool {
 // Keep newest standalone routes first.
 export const standaloneToolsNewestFirst: StandaloneTool[] = [
   {
+    id: 'tax-refund-calculator-2023',
+    title: '2023 Tax Refund Calculator',
+    description:
+      'Estimate your 2023 US federal tax refund or balance owed from income, deductions, credits, and withholding.',
+    category: 'Finance & tax',
+    icon: '$',
+    href: '/tools/tax-refund-calculator-2023/',
+    component: 'TaxRefundCalculator2023',
+    purpose: 'Estimate your 2023 federal tax refund or balance due',
+    seoTitle: '2023 Tax Refund Calculator | Estimate Your Federal Refund',
+    seoDescription:
+      'Estimate your 2023 federal tax refund or balance due using IRS tax brackets, filing status, deductions, tax credits, and federal withholding.',
+  },
+  {
+    id: 'tax-calculator-2021',
+    title: '2021 Federal Tax Calculator',
+    description:
+      'Calculate 2021 US federal income tax using filing status, deductions, and historical IRS tax brackets.',
+    category: 'Finance & tax',
+    icon: '$',
+    href: '/tools/tax-calculator-2021/',
+    component: 'TaxCalculator2021',
+    purpose: 'Calculate federal income tax using 2021 IRS brackets and deductions',
+    seoTitle: '2021 Tax Calculator | Federal Income Tax by Filing Status',
+    seoDescription:
+      'Calculate 2021 federal income tax with historical IRS tax brackets, filing status, standard or itemized deductions, and pre-tax contributions.',
+  },
+  {
+    id: 'postal-life-insurance-calculator',
+    title: 'Postal Life Insurance Calculator',
+    description:
+      'Estimate PLI premiums, payment rebates, accrued bonuses, and projected policy maturity benefits.',
+    category: 'Insurance & finance',
+    icon: '🛡️',
+    href: '/tools/postal-life-insurance-calculator/',
+    component: 'PostalLifeInsuranceCalculator',
+    purpose: 'Estimate Postal Life Insurance premiums and maturity benefits',
+    seoTitle: 'Postal Life Insurance Calculator | PLI Premium & Maturity',
+    seoDescription:
+      'Estimate Postal Life Insurance premiums, payment frequency rebates, accrued bonuses, and projected maturity benefits for common PLI plans.',
+  },
+  {
+    id: 'bond-repayment-calculator',
+    title: 'Bond Repayment Calculator',
+    description:
+      'Estimate bond repayments, coupon payments, total interest, and payoff schedules with extra principal.',
+    category: 'Finance & loans',
+    icon: '📊',
+    href: '/tools/bond-repayment-calculator/',
+    component: 'BondRepaymentCalculator',
+    purpose: 'Calculate amortizing bond payments or coupon schedules and total interest',
+    seoTitle: 'Bond Repayment Calculator | Payment, Coupon & Interest',
+    seoDescription:
+      'Calculate amortizing bond repayments or bullet coupon payments, total interest, principal reduction, and the effect of extra payments.',
+  },
+  {
+    id: 'bank-loan-interest-calculator',
+    title: 'Bank Loan Interest Calculator',
+    description:
+      'Calculate loan EMI, total interest, repayment schedules, and savings from extra payments.',
+    category: 'Finance & loans',
+    icon: '🏦',
+    href: '/tools/bank-loan-interest-calculator/',
+    component: 'BankLoanInterestCalculator',
+    purpose: 'Calculate loan repayments, interest cost, and an amortization schedule',
+    seoTitle: 'Bank Loan Interest Calculator | EMI & Repayment Schedule',
+    seoDescription:
+      'Calculate bank loan EMI, total interest payable, amortization schedule, payoff time, and interest savings from extra payments.',
+  },
+  {
     id: 'tax-refund-calculator-2022',
     title: '2022 Tax Refund Calculator',
     description:
