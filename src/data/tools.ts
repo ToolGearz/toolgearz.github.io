@@ -33,6 +33,7 @@ interface ToolBase {
   title: string;
   category: string;
   description: string;
+  purpose?: string;
   icon?: string;
   placeholder?: string;
 }
@@ -101,6 +102,7 @@ export const tools: Tool[] = [
     title: 'Urdu / Roman Urdu Content Rewriter',
     category: 'AI Generators',
     description: 'Rewrite text naturally in Urdu or Roman Urdu while preserving its meaning.',
+    purpose: 'Urdu translator, text rewriter, and polishing assistant for Urdu and Roman Urdu',
     type: 'ai',
     icon: 'ا',
     placeholder: 'Paste your text and say whether you want Urdu or Roman Urdu...',
@@ -171,6 +173,7 @@ export const tools: Tool[] = [
     title: 'Password & PIN Generator',
     category: 'Converters & Text Tools',
     description: 'Generate a random password or numeric PIN with options you control.',
+    purpose: 'Generate secure PINs, locker codes, lock codes, and passwords',
     type: 'client',
     clientAction: 'password-pin-generator',
     icon: '🔐',
@@ -199,6 +202,7 @@ export const tools: Tool[] = [
     title: 'MD5 / Text Hash Generator',
     category: 'Converters & Text Tools',
     description: 'Generate MD5, SHA-1, or SHA-256 text digests in your browser.',
+    purpose: 'Hash text online or convert text to a digest; hashes cannot be reversed to recover the original text',
     type: 'client',
     clientAction: 'text-hash-generator',
     icon: '#',
@@ -227,6 +231,7 @@ export const tools: Tool[] = [
     title: 'SVG Optimizer & Code Sanitizer',
     category: 'Design & Developer Tools',
     description: 'Sanitize, preview, and optimize SVG code locally in your browser.',
+    purpose: 'Prettify and beautify SVG markup, then preview and optimize it',
     type: 'client',
     clientAction: 'svg-formatter',
     icon: '◇',
@@ -247,6 +252,7 @@ export const tools: Tool[] = [
     title: 'MD5, SHA-256 & SHA-512 Hash Generator',
     category: 'Design & Developer Tools',
     description: 'Generate MD5, SHA-1, SHA-256, and SHA-512 hashes locally from text.',
+    purpose: 'Hash text online with MD5 or SHA; cryptographic hashes cannot be converted back to the original text',
     type: 'client',
     clientAction: 'hash-generator',
     icon: '#',
@@ -267,6 +273,7 @@ export const tools: Tool[] = [
     title: 'Interactive Regex Tester & Pattern Visualizer',
     category: 'Design & Developer Tools',
     description: 'Test regular expressions against sample text and inspect matches, groups, and indexes in real time.',
+    purpose: 'Test regex patterns online and inspect matching text, groups, and indexes',
     type: 'client',
     clientAction: 'regex-tester',
     icon: '.*',
@@ -277,6 +284,7 @@ export const tools: Tool[] = [
     title: 'Cron Expression Generator & Human Reader',
     category: 'Design & Developer Tools',
     description: 'Understand five-field cron expressions and preview the next five run times in your local timezone.',
+    purpose: 'Read cron expressions and preview when scheduled jobs will run',
     type: 'client',
     clientAction: 'cron-parser',
     icon: '◷',

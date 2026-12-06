@@ -18,6 +18,11 @@ export function getStaticPaths() {
 
 const { variant } = Astro.props;
 const faqs = variant.faqs;
+const queryPurposeHeadings: Record<string, string> = {
+  'compress-image-to-1mb': '1 MB Image Size and Pixel Dimensions: What to Know',
+  'compress-image-for-whatsapp': 'Compress Photos for WhatsApp Sharing and Display Pictures',
+  'compress-image-for-email': 'Compress Pictures for Email Attachments',
+};
 const siblings = variant.siblings.map((slug) => {
   const sibling = imageCompressorVariants.find((entry) => entry.slug === slug);
   if (!sibling) throw new Error(`Unknown image compressor variant: ${slug}`);
@@ -41,6 +46,7 @@ const faqSchema = {
       <a href={getToolPath('image-compressor')} class="text-sm font-bold text-indigo-800 hover:text-indigo-950">← Main Image Compressor</a>
       <p class="mb-2 mt-7 text-xs font-extrabold uppercase tracking-[0.16em] text-indigo-800">Image tools · Runs in your browser</p>
       <h1 class="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{variant.heading}</h1>
+      {queryPurposeHeadings[variant.slug] && <h2 class="mt-2 text-lg font-bold leading-6 text-indigo-800">{queryPurposeHeadings[variant.slug]}</h2>}
       <p class="mt-3 max-w-2xl leading-7 text-slate-600">{variant.intro}</p>
       <p class="mt-3 max-w-2xl text-sm leading-6 text-slate-500">{variant.description}</p>
     </header>

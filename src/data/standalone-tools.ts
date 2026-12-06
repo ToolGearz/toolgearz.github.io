@@ -135,7 +135,7 @@ export const standaloneToolsNewestFirst: StandaloneTool[] = [
     icon: 'KM',
     href: '/tools/kilometer-distance-calculator/',
     component: 'KilometerDistanceCalculator',
-    purpose: 'Find distance in kilometres or miles and estimate route travel details',
+    purpose: 'Calculate kilometer distance in km or miles (מחשבון קילומטרים) between locations',
     seoTitle: 'Kilometer Distance Calculator | KM & Miles Route Distance',
     seoDescription:
       'Calculate distance in kilometers and miles between cities or coordinates. Add stops and estimate route length, travel time, and bearing instantly.',
@@ -149,7 +149,7 @@ export const standaloneToolsNewestFirst: StandaloneTool[] = [
     icon: '🏠',
     href: '/tools/land-transfer-tax-calculator/',
     component: 'LandTransferTaxCalculator',
-    purpose: 'Estimate land transfer tax and first-time buyer rebates on property purchases',
+    purpose: 'Calculate Ontario land transfer tax or BC property transfer tax and eligible buyer rebates',
     seoTitle: 'Land Transfer Tax Calculator Canada | Ontario & BC LTT',
     seoDescription:
       'Estimate Ontario, Toronto, and British Columbia land transfer tax or property transfer tax by purchase price, including first-time buyer rebates.',
@@ -177,7 +177,7 @@ export const standaloneToolsNewestFirst: StandaloneTool[] = [
     icon: 'xy',
     href: '/tools/simultaneous-equations-calculator/',
     component: 'SimultaneousEquationsCalculator',
-    purpose: 'Solve two-variable and three-variable simultaneous linear equations',
+    purpose: 'Simultaneous equations solver for two-variable and three-variable linear systems',
     seoTitle: 'Simultaneous Equations Calculator | Solve 2×2 & 3×3',
     seoDescription:
       'Solve simultaneous linear equations with 2 or 3 variables. View unique, infinite, or no-solution results with exact fractions and row reduction steps.',
@@ -205,7 +205,7 @@ export const standaloneToolsNewestFirst: StandaloneTool[] = [
     icon: '🎓',
     href: '/tools/student-finance-repayment-calculator/',
     component: 'StudentFinanceRepaymentCalculator',
-    purpose: 'Estimate UK student loan repayments, interest, and write-off timing',
+    purpose: 'UK student loan interest calculator for Plan 5 repayments and write-off timing',
     seoTitle: 'UK Student Loan Repayment Calculator | Plan 1, 2, 4 & 5',
     seoDescription:
       'Estimate UK student loan repayments under Plans 1, 2, 4, 5, and postgraduate loans based on salary growth, interest, and write-off terms.',
@@ -219,6 +219,7 @@ export const standaloneToolsNewestFirst: StandaloneTool[] = [
     icon: '🖼️',
     href: '/tools/image-website-compressor/',
     component: 'ImageWebsiteCompressor',
+    purpose: 'Website compressor for email images, WhatsApp display pictures, and web assets',
     seoTitle: 'Image Compressor for Email & Websites | ToolGearz',
     seoDescription:
       'Compress images for email, websites, and upload limits with WebP, JPEG, PNG, resize presets, and target file-size controls. Free browser-based tool with no uploads.',
@@ -232,6 +233,7 @@ export const standaloneToolsNewestFirst: StandaloneTool[] = [
     icon: 'ا',
     href: '/tools/urdu-message-rewriter-tone-editor/',
     component: 'UrduMessageRewriterToneEditor',
+    purpose: 'Urdu message rewriter and tone editor for polishing Urdu or Roman Urdu messages',
     seoTitle: 'Roman Urdu Message Rewriter & Tone Editor | ToolGearz',
     seoDescription:
       'Rewrite WhatsApp replies and client messages in Urdu or Roman Urdu with polite, professional, friendly, or concise tone options. Free, private browser tool—no uploads.',
@@ -245,6 +247,7 @@ export const standaloneToolsNewestFirst: StandaloneTool[] = [
     icon: '🔣',
     href: '/tools/text-hash-html-entities-converter/',
     component: 'TextHashHtmlEntitiesTool',
+    purpose: 'Hash text or convert text to HTML entities; cryptographic hashes are one-way and cannot be decoded into text',
     seoTitle: 'Online Text Hash Generator & HTML Entity Converter | ToolGearz',
     seoDescription:
       'Generate SHA-256, SHA-512, SHA-384, or SHA-1 text hashes, then encode or decode HTML entities in one free browser tool. No uploads; named, decimal, and hex formats.',
@@ -258,6 +261,7 @@ export const standaloneToolsNewestFirst: StandaloneTool[] = [
     icon: '🚚',
     href: '/tools/freight-rate-per-mile-calculator/',
     component: 'freight-rate-per-mile-calculator',
+    purpose: 'Calculate trucking fuel costs, cost per mile, and freight load profitability',
   },
   {
     id: 'semi-truck-fuel-cost-calculator',
