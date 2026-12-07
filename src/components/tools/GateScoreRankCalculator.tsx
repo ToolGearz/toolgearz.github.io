@@ -1,860 +1,827 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState, useMemo } from 'react';
 
-interface BranchPreset {
+interface GatePreset {
   id: string;
   label: string;
-  qualifyingGen: number;
-  topMean: number;
+  summary: string;
+  mcq1Correct: number;
+  mcq1Wrong: number;
+  mcq2Correct: number;
+  mcq2Wrong: number;
+  natMsq1Correct: number;
+  natMsq1Wrong: number;
+  natMsq2Correct: number;
+  natMsq2Wrong: number;
+  qualifyingMarks: number;
+  topAvgMarks: number;
 }
 
-interface ScenarioPreset {
-  id: string;
-  label: string;
-  branchId: string;
-  category: CategoryType;
-  ga1C: number;
-  ga1W: number;
-  ga2C: number;
-  ga2W: number;
-  t1McqC: number;
-  t1McqW: number;
-  t1NoNegC: number;
-  t2McqC: number;
-  t2McqW: number;
-  t2NoNegC: number;
+const PRESETS: GatePreset[] = [
+  {
+    id: 'top-ranker',
+    label: 'Strong Target (70+ Marks)',
+    summary: 'High accuracy across MCQs and NAT/MSQs targeting top PSU/IIT cutoffs',
+    mcq1Correct: 14,
+    mcq1Wrong: 2,
+    mcq2Correct: 18,
+    mcq2Wrong: 2,
+    natMsq1Correct: 8,
+    natMsq1Wrong: 3,
+    natMsq2Correct: 10,
+    natMsq2Wrong: 3,
+    qualifyingMarks: 27.6,
+    topAvgMarks: 78.5,
+  },
+  {
+    id: 'qualifying-safe',
+    label: 'Safe Qualifier (~45 Marks)',
+    summary: 'Balanced 65-question attempt clearing general cutoff comfortably',
+    mcq1Correct: 10,
+    mcq1Wrong: 4,
+    mcq2Correct: 11,
+    mcq2Wrong: 4,
+    natMsq1Correct: 6,
+    natMsq1Wrong: 5,
+    natMsq2Correct: 6,
+    natMsq2Wrong: 6,
+    qualifyingMarks: 27.6,
+    topAvgMarks: 78.5,
+  },
+  {
+    id: 'high-negative',
+    label: 'Heavy Negative Impact',
+    summary: 'Illustrates how excessive MCQ guessing erodes raw marks',
+    mcq1Correct: 8,
+    mcq1Wrong: 12,
+    mcq2Correct: 8,
+    mcq2Wrong: 12,
+    natMsq1Correct: 5,
+    natMsq1Wrong: 4,
+    natMsq2Correct: 5,
+    natMsq2Wrong: 4,
+    qualifyingMarks: 27.6,
+    topAvgMarks: 78.5,
+  },
+  {
+    id: 'borderline',
+    label: 'Borderline Cutoff (28 Marks)',
+    summary: 'Testing marginal qualification threshold sensitivity',
+    mcq1Correct: 7,
+    mcq1Wrong: 5,
+    mcq2Correct: 6,
+    mcq2Wrong: 3,
+    natMsq1Correct: 5,
+    natMsq1Wrong: 5,
+    natMsq2Correct: 5,
+    natMsq2Wrong: 5,
+    qualifyingMarks: 27.6,
+    topAvgMarks: 78.5,
+  },
+];
+
+function estimateBand(score: number): string {
+  if (score >= 850) return 'Top 0.2% (Top IIT M.Tech / Major PSUs)';
+  if (score >= 700) return 'Top 1% – 2% (Premier NITs / IIT Interdisciplinary)';
+  if (score >= 550) return 'Strong Tier (State Universities / Core NITs)';
+  if (score >= 350) return 'Qualified (Eligible for Counseling)';
+  return 'Below Typical General Qualifying Cutoff';
 }
-
-type CategoryType = 'GEN' | 'OBC' | 'SCST';
-
-const BRANCH_PRESETS: BranchPreset[] = [
-  { id: 'CS', label: 'CS & IT', qualifyingGen: 27.6, topMean: 82.4 },
-  { id: 'EC', label: 'Electronics (EC)', qualifyingGen: 25.0, topMean: 76.5 },
-  { id: 'EE', label: 'Electrical (EE)', qualifyingGen: 25.7, topMean: 78.2 },
-  { id: 'ME', label: 'Mechanical (ME)', qualifyingGen: 28.6, topMean: 80.1 },
-  { id: 'CE', label: 'Civil (CE)', qualifyingGen: 28.3, topMean: 79.4 },
-  { id: 'DA', label: 'Data Science (DA)', qualifyingGen: 37.1, topMean: 81.8 },
-];
-
-const SCENARIO_PRESETS: ScenarioPreset[] = [
-  {
-    id: 'cse-target',
-    label: 'GATE CSE (PSU / IIT)',
-    branchId: 'CS',
-    category: 'GEN',
-    ga1C: 4,
-    ga1W: 1,
-    ga2C: 4,
-    ga2W: 1,
-    t1McqC: 11,
-    t1McqW: 2,
-    t1NoNegC: 7,
-    t2McqC: 10,
-    t2McqW: 3,
-    t2NoNegC: 8,
-  },
-  {
-    id: 'me-target',
-    label: 'GATE Mechanical',
-    branchId: 'ME',
-    category: 'GEN',
-    ga1C: 4,
-    ga1W: 0,
-    ga2C: 4,
-    ga2W: 1,
-    t1McqC: 10,
-    t1McqW: 2,
-    t1NoNegC: 8,
-    t2McqC: 11,
-    t2McqW: 2,
-    t2NoNegC: 7,
-  },
-  {
-    id: 'topper-85',
-    label: 'Top 100 Attempt (~84M)',
-    branchId: 'CS',
-    category: 'GEN',
-    ga1C: 5,
-    ga1W: 0,
-    ga2C: 5,
-    ga2W: 0,
-    t1McqC: 13,
-    t1McqW: 1,
-    t1NoNegC: 9,
-    t2McqC: 13,
-    t2McqW: 1,
-    t2NoNegC: 11,
-  },
-  {
-    id: 'cutoff-check',
-    label: 'Cutoff Qualifier Check',
-    branchId: 'EC',
-    category: 'OBC',
-    ga1C: 3,
-    ga1W: 2,
-    ga2C: 2,
-    ga2W: 2,
-    t1McqC: 7,
-    t1McqW: 4,
-    t1NoNegC: 4,
-    t2McqC: 4,
-    t2McqW: 3,
-    t2NoNegC: 4,
-  },
-];
 
 export default function GateScoreRankCalculator() {
-  const [activeScenario, setActiveScenario] = useState<string>('cse-target');
-  const [ga1Correct, setGa1Correct] = useState<number>(4);
-  const [ga1Wrong, setGa1Wrong] = useState<number>(1);
-  const [ga2Correct, setGa2Correct] = useState<number>(4);
-  const [ga2Wrong, setGa2Wrong] = useState<number>(1);
-
-  const [tech1McqCorrect, setTech1McqCorrect] = useState<number>(11);
-  const [tech1McqWrong, setTech1McqWrong] = useState<number>(2);
-  const [tech1NoNegCorrect, setTech1NoNegCorrect] = useState<number>(7);
-
-  const [tech2McqCorrect, setTech2McqCorrect] = useState<number>(10);
-  const [tech2McqWrong, setTech2McqWrong] = useState<number>(3);
-  const [tech2NoNegCorrect, setTech2NoNegCorrect] = useState<number>(8);
-
-  const [branchId, setBranchId] = useState<string>('CS');
-  const [category, setCategory] = useState<CategoryType>('GEN');
+  const [activePreset, setActivePreset] = useState<string>('top-ranker');
+  const [mcq1Correct, setMcq1Correct] = useState<number>(14);
+  const [mcq1Wrong, setMcq1Wrong] = useState<number>(2);
+  const [mcq2Correct, setMcq2Correct] = useState<number>(18);
+  const [mcq2Wrong, setMcq2Wrong] = useState<number>(2);
+  const [natMsq1Correct, setNatMsq1Correct] = useState<number>(8);
+  const [natMsq1Wrong, setNatMsq1Wrong] = useState<number>(3);
+  const [natMsq2Correct, setNatMsq2Correct] = useState<number>(10);
+  const [natMsq2Wrong, setNatMsq2Wrong] = useState<number>(3);
+  const [totalPaperQuestions, setTotalPaperQuestions] = useState<number>(65);
   const [qualifyingMarks, setQualifyingMarks] = useState<number>(27.6);
-  const [topAvgMarks, setTopAvgMarks] = useState<number>(82.4);
-  const [copied, setCopied] = useState<boolean>(false);
+  const [topAvgMarks, setTopAvgMarks] = useState<number>(78.5);
 
-  const applyBranch = (id: string, cat: CategoryType = category) => {
-    const branch = BRANCH_PRESETS.find((b) => b.id === id) ?? BRANCH_PRESETS[0];
-    setBranchId(branch.id);
-    setTopAvgMarks(branch.topMean);
-    if (cat === 'GEN') {
-      setQualifyingMarks(Number(branch.qualifyingGen.toFixed(1)));
-    } else if (cat === 'OBC') {
-      setQualifyingMarks(Number((branch.qualifyingGen * 0.9).toFixed(1)));
-    } else {
-      setQualifyingMarks(Number(((branch.qualifyingGen * 2) / 3).toFixed(1)));
-    }
+  const applyPreset = (preset: GatePreset) => {
+    setActivePreset(preset.id);
+    setMcq1Correct(preset.mcq1Correct);
+    setMcq1Wrong(preset.mcq1Wrong);
+    setMcq2Correct(preset.mcq2Correct);
+    setMcq2Wrong(preset.mcq2Wrong);
+    setNatMsq1Correct(preset.natMsq1Correct);
+    setNatMsq1Wrong(preset.natMsq1Wrong);
+    setNatMsq2Correct(preset.natMsq2Correct);
+    setNatMsq2Wrong(preset.natMsq2Wrong);
+    setTotalPaperQuestions(65);
+    setQualifyingMarks(preset.qualifyingMarks);
+    setTopAvgMarks(preset.topAvgMarks);
   };
 
-  const applyScenario = (sc: ScenarioPreset) => {
-    setActiveScenario(sc.id);
-    setGa1Correct(sc.ga1C);
-    setGa1Wrong(sc.ga1W);
-    setGa2Correct(sc.ga2C);
-    setGa2Wrong(sc.ga2W);
-    setTech1McqCorrect(sc.t1McqC);
-    setTech1McqWrong(sc.t1McqW);
-    setTech1NoNegCorrect(sc.t1NoNegC);
-    setTech2McqCorrect(sc.t2McqC);
-    setTech2McqWrong(sc.t2McqW);
-    setTech2NoNegCorrect(sc.t2NoNegC);
-    setCategory(sc.category);
-    applyBranch(sc.branchId, sc.category);
-  };
+  const result = useMemo(() => {
+    const pos1Mark = mcq1Correct + natMsq1Correct;
+    const pos2Mark = (mcq2Correct + natMsq2Correct) * 2;
+    const positiveMarks = pos1Mark + pos2Mark;
 
-  const handleCategoryChange = (cat: CategoryType) => {
-    setCategory(cat);
-    applyBranch(branchId, cat);
-  };
+    const neg1Mark = mcq1Wrong * (1 / 3);
+    const neg2Mark = mcq2Wrong * (2 / 3);
+    const negativePenalty = neg1Mark + neg2Mark;
 
-  const handleReset = () => {
-    applyScenario(SCENARIO_PRESETS[0]);
-    setCopied(false);
-  };
+    const rawMarks = positiveMarks - negativePenalty;
 
-  const clampInt = (v: number, max = 65) => Math.min(max, Math.max(0, Math.floor(Number(v) || 0)));
+    const totalAttempted =
+      mcq1Correct +
+      mcq1Wrong +
+      mcq2Correct +
+      mcq2Wrong +
+      natMsq1Correct +
+      natMsq1Wrong +
+      natMsq2Correct +
+      natMsq2Wrong;
 
-  const stats = useMemo(() => {
-    const positiveMarks =
-      ga1Correct * 1 +
-      ga2Correct * 2 +
-      tech1McqCorrect * 1 +
-      tech1NoNegCorrect * 1 +
-      tech2McqCorrect * 2 +
-      tech2NoNegCorrect * 2;
+    const totalCorrect = mcq1Correct + mcq2Correct + natMsq1Correct + natMsq2Correct;
+    const totalWrong = mcq1Wrong + mcq2Wrong + natMsq1Wrong + natMsq2Wrong;
+    const unanswered = Math.max(0, totalPaperQuestions - totalAttempted);
 
-    const penalty1Mark = (ga1Wrong + tech1McqWrong) * (1 / 3);
-    const penalty2Mark = (ga2Wrong + tech2McqWrong) * (2 / 3);
-    const totalPenalty = penalty1Mark + penalty2Mark;
+    const accuracyPercent = totalAttempted > 0 ? (totalCorrect / totalAttempted) * 100 : 0;
 
-    const rawMarks = positiveMarks - totalPenalty;
-    const gaMarks = ga1Correct * 1 - ga1Wrong * (1 / 3) + ga2Correct * 2 - ga2Wrong * (2 / 3);
-    const techMarks = rawMarks - gaMarks;
-
-    const attemptedQuestions =
-      ga1Correct +
-      ga1Wrong +
-      ga2Correct +
-      ga2Wrong +
-      tech1McqCorrect +
-      tech1McqWrong +
-      tech1NoNegCorrect +
-      tech2McqCorrect +
-      tech2McqWrong +
-      tech2NoNegCorrect;
-
-    const totalCorrect =
-      ga1Correct + ga2Correct + tech1McqCorrect + tech1NoNegCorrect + tech2McqCorrect + tech2NoNegCorrect;
-    const totalWrongMcq = ga1Wrong + ga2Wrong + tech1McqWrong + tech2McqWrong;
-    const accuracyPct = attemptedQuestions > 0 ? (totalCorrect / attemptedQuestions) * 100 : 0;
-
-    const sq = 350;
-    const st = 900;
-    const mq = Math.max(1, qualifyingMarks);
-    const mt = Math.max(mq + 1, topAvgMarks);
-    const rawGateScore = sq + (st - sq) * ((rawMarks - mq) / (mt - mq));
-    const gateScore = Math.max(0, Math.min(1000, Math.round(rawGateScore)));
-    const isQualified = rawMarks >= mq;
-
-    let estimatedRankBand = 'Not Qualified / > 25,000';
-    if (isQualified) {
-      if (gateScore >= 900) estimatedRankBand = 'Top 1 – 100 (Est.)';
-      else if (gateScore >= 820) estimatedRankBand = '100 – 450 (Est.)';
-      else if (gateScore >= 750) estimatedRankBand = '450 – 1,200 (Est.)';
-      else if (gateScore >= 650) estimatedRankBand = '1,200 – 3,500 (Est.)';
-      else if (gateScore >= 520) estimatedRankBand = '3,500 – 9,000 (Est.)';
-      else if (gateScore >= 400) estimatedRankBand = '9,000 – 18,000 (Est.)';
-      else estimatedRankBand = '18,000+ (Est.)';
-    }
-
-    // Visual breakdown shares relative to 100 total marks
-    const netSharePct = Math.max(0, Math.min(100, rawMarks));
-    const penaltySharePct = Math.max(0, Math.min(100 - netSharePct, totalPenalty));
-    const unscoredSharePct = Math.max(0, 100 - netSharePct - penaltySharePct);
+    // Official GATE Score formula: S = S_q + (S_t - S_q) * (M - M_q) / (M_t - M_q)
+    // S_q = 350, S_t = 900, clamped [0, 1000]
+    const denom = Math.max(1, topAvgMarks - qualifyingMarks);
+    const computedScore = 350 + ((900 - 350) * (rawMarks - qualifyingMarks)) / denom;
+    const gateScore = Math.max(0, Math.min(1000, Math.round(computedScore)));
+    const isQualified = rawMarks >= qualifyingMarks;
 
     return {
       positiveMarks,
-      penalty1Mark,
-      penalty2Mark,
-      totalPenalty,
+      negativePenalty,
+      neg1Mark,
+      neg2Mark,
       rawMarks,
-      gaMarks,
-      techMarks,
-      attemptedQuestions,
+      totalAttempted,
       totalCorrect,
-      totalWrongMcq,
-      accuracyPct,
+      totalWrong,
+      unanswered,
+      accuracyPercent,
       gateScore,
       isQualified,
-      estimatedRankBand,
-      mq,
-      mt,
-      netSharePct,
-      penaltySharePct,
-      unscoredSharePct,
+      bandLabel: estimateBand(gateScore),
+      overLimitWarning: totalAttempted > totalPaperQuestions,
     };
   }, [
-    ga1Correct,
-    ga1Wrong,
-    ga2Correct,
-    ga2Wrong,
-    tech1McqCorrect,
-    tech1McqWrong,
-    tech1NoNegCorrect,
-    tech2McqCorrect,
-    tech2McqWrong,
-    tech2NoNegCorrect,
+    mcq1Correct,
+    mcq1Wrong,
+    mcq2Correct,
+    mcq2Wrong,
+    natMsq1Correct,
+    natMsq1Wrong,
+    natMsq2Correct,
+    natMsq2Wrong,
+    totalPaperQuestions,
     qualifyingMarks,
     topAvgMarks,
   ]);
 
-  const handleCopySummary = async () => {
-    const summary = [
-      `GATE Exam Marks & Score Summary (${branchId} · ${category})`,
-      `Net Raw Marks: ${stats.rawMarks.toFixed(2)} / 100`,
-      `Positive Marks: +${stats.positiveMarks.toFixed(2)}`,
-      `Negative Marking Penalty: -${stats.totalPenalty.toFixed(2)}`,
-      `General Aptitude: ${stats.gaMarks.toFixed(2)} / 15 | Core Tech: ${stats.techMarks.toFixed(2)} / 85`,
-      `Estimated GATE Score (0–1000): ${stats.gateScore} (${stats.isQualified ? 'Qualified' : 'Below Cutoff'})`,
-      `Estimated Rank Band: ${stats.estimatedRankBand}`,
-      `Accuracy: ${stats.accuracyPct.toFixed(1)}% (${stats.totalCorrect}/${stats.attemptedQuestions} Qs)`,
-    ].join('\n');
+  const posWidth = Math.min(100, Math.max(0, result.positiveMarks));
+  const negWidth = Math.min(100 - posWidth, Math.max(0, result.negativePenalty));
 
-    try {
-      await navigator.clipboard.writeText(summary);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
+  const setInt = (setter: React.Dispatch<React.SetStateAction<number>>) => (raw: string) => {
+    setActivePreset('custom');
+    setter(Math.max(0, Math.floor(Number(raw) || 0)));
   };
 
   return (
-    <section className="w-full max-w-5xl mx-auto bg-white border border-slate-200 rounded-xl p-6 sm:p-8 text-slate-900">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <p className="text-xs font-medium text-slate-500 mb-1">
-            GATE Marks &amp; Normalized Score Estimator · MCQ, MSQ &amp; NAT
-          </p>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-            GATE Marks &amp; Score Calculator
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={handleReset}
-          className="self-start sm:self-auto px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          Reset Inputs
-        </button>
-      </div>
-
-      {/* SXO: One-Click Scenario Presets Bar */}
-      <div className="mt-6">
-        <span className="block text-xs font-semibold text-slate-700 mb-2">
-          One-Click GATE Attempt Presets
-        </span>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {SCENARIO_PRESETS.map((sc) => (
-            <button
-              key={sc.id}
-              type="button"
-              onClick={() => applyScenario(sc)}
-              className={`px-3 py-2.5 text-left text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
-                activeScenario === sc.id
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              <span className="block truncate">{sc.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Main 2-Column Workspace */}
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-6 space-y-5">
-          {/* General Aptitude */}
-          <div className="border border-slate-200 rounded-xl p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-slate-900">Section 1: General Aptitude (15 Marks)</h3>
-              <span className="text-xs font-mono tabular-nums text-slate-600">
-                {stats.gaMarks.toFixed(2)} / 15
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">1-Mark MCQ Correct</label>
-                <div className="flex items-center border border-slate-300 rounded-lg bg-white">
-                  <input
-                    type="number"
-                    min={0}
-                    max={5}
-                    value={ga1Correct}
-                    onChange={(e) => {
-                      setActiveScenario('custom');
-                      setGa1Correct(clampInt(Number(e.target.value), 5));
-                    }}
-                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-transparent focus:outline-none"
-                  />
-                  <span className="pr-2.5 text-[11px] font-mono text-slate-400">Qs</span>
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">1-Mark Wrong (-1/3)</label>
-                <div className="flex items-center border border-slate-300 rounded-lg bg-white">
-                  <input
-                    type="number"
-                    min={0}
-                    max={5}
-                    value={ga1Wrong}
-                    onChange={(e) => {
-                      setActiveScenario('custom');
-                      setGa1Wrong(clampInt(Number(e.target.value), 5));
-                    }}
-                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-transparent focus:outline-none"
-                  />
-                  <span className="pr-2.5 text-[11px] font-mono text-slate-400">Qs</span>
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">2-Mark MCQ Correct</label>
-                <div className="flex items-center border border-slate-300 rounded-lg bg-white">
-                  <input
-                    type="number"
-                    min={0}
-                    max={5}
-                    value={ga2Correct}
-                    onChange={(e) => {
-                      setActiveScenario('custom');
-                      setGa2Correct(clampInt(Number(e.target.value), 5));
-                    }}
-                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-transparent focus:outline-none"
-                  />
-                  <span className="pr-2.5 text-[11px] font-mono text-slate-400">Qs</span>
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">2-Mark Wrong (-2/3)</label>
-                <div className="flex items-center border border-slate-300 rounded-lg bg-white">
-                  <input
-                    type="number"
-                    min={0}
-                    max={5}
-                    value={ga2Wrong}
-                    onChange={(e) => {
-                      setActiveScenario('custom');
-                      setGa2Wrong(clampInt(Number(e.target.value), 5));
-                    }}
-                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-transparent focus:outline-none"
-                  />
-                  <span className="pr-2.5 text-[11px] font-mono text-slate-400">Qs</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Technical Section */}
-          <div className="border border-slate-200 rounded-xl p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-slate-900">
-                Section 2: Technical &amp; Engg Maths (85 Marks)
-              </h3>
-              <span className="text-xs font-mono tabular-nums text-slate-600">
-                {stats.techMarks.toFixed(2)} / 85
-              </span>
-            </div>
-            <div className="grid grid-cols-3 gap-2.5 mb-3">
-              <div>
-                <label className="block text-[11px] text-slate-600 mb-1">1M MCQ Correct</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={25}
-                  value={tech1McqCorrect}
-                  onChange={(e) => {
-                    setActiveScenario('custom');
-                    setTech1McqCorrect(clampInt(Number(e.target.value), 25));
-                  }}
-                  className="w-full px-2.5 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] text-slate-600 mb-1">1M Wrong (-1/3)</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={25}
-                  value={tech1McqWrong}
-                  onChange={(e) => {
-                    setActiveScenario('custom');
-                    setTech1McqWrong(clampInt(Number(e.target.value), 25));
-                  }}
-                  className="w-full px-2.5 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] text-slate-600 mb-1">1M MSQ / NAT ✓</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={25}
-                  value={tech1NoNegCorrect}
-                  onChange={(e) => {
-                    setActiveScenario('custom');
-                    setTech1NoNegCorrect(clampInt(Number(e.target.value), 25));
-                  }}
-                  className="w-full px-2.5 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-lg"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              <div>
-                <label className="block text-[11px] text-slate-600 mb-1">2M MCQ Correct</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={30}
-                  value={tech2McqCorrect}
-                  onChange={(e) => {
-                    setActiveScenario('custom');
-                    setTech2McqCorrect(clampInt(Number(e.target.value), 30));
-                  }}
-                  className="w-full px-2.5 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] text-slate-600 mb-1">2M Wrong (-2/3)</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={30}
-                  value={tech2McqWrong}
-                  onChange={(e) => {
-                    setActiveScenario('custom');
-                    setTech2McqWrong(clampInt(Number(e.target.value), 30));
-                  }}
-                  className="w-full px-2.5 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] text-slate-600 mb-1">2M MSQ / NAT ✓</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={30}
-                  value={tech2NoNegCorrect}
-                  onChange={(e) => {
-                    setActiveScenario('custom');
-                    setTech2NoNegCorrect(clampInt(Number(e.target.value), 30));
-                  }}
-                  className="w-full px-2.5 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-lg"
-                />
-              </div>
-            </div>
-            <p className="mt-2.5 text-[11px] text-slate-500">
-              MSQ and NAT wrong answers carry 0 negative penalty and are excluded from deductions.
+    <div className="space-y-12">
+      <section className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+        <div className="mb-6 flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">
+              GATE Marks, Negative Marking & Normalized Score Calculator
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Enter 1-mark and 2-mark MCQ counts (−1/3 and −2/3 penalty) alongside NAT/MSQ counts (0 negative marking).
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => applyPreset(PRESETS[0])}
+            className="self-start rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0"
+          >
+            Reset Preset
+          </button>
+        </div>
 
-          {/* Normalization Parameters */}
-          <div className="border border-slate-200 rounded-xl p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h3 className="text-sm font-bold text-slate-900">Normalization Cutoff &amp; Stream</h3>
-              <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
-                {(['GEN', 'OBC', 'SCST'] as const).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => handleCategoryChange(cat)}
-                    className={`px-2 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                      category === cat
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {cat === 'GEN' ? 'Gen' : cat === 'OBC' ? 'OBC/EWS' : 'SC/ST'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5 mb-3">
-              {BRANCH_PRESETS.map((b) => (
+        <div className="mb-7">
+          <div className="mb-2 text-xs font-medium text-slate-500">Quick Exam Attempt Presets</div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {PRESETS.map((preset) => {
+              const isSelected = activePreset === preset.id;
+              return (
                 <button
-                  key={b.id}
+                  key={preset.id}
                   type="button"
-                  onClick={() => applyBranch(b.id)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
-                    branchId === b.id
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  onClick={() => applyPreset(preset)}
+                  className={`rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
+                    isSelected
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-slate-300 hover:bg-slate-100'
                   }`}
                 >
-                  {b.label}
+                  <div className="text-xs font-semibold whitespace-nowrap truncate">{preset.label}</div>
+                  <div
+                    className={`mt-0.5 text-[11px] line-clamp-1 ${
+                      isSelected ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    {preset.summary}
+                  </div>
                 </button>
-              ))}
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="space-y-5 lg:col-span-6">
+            <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-800">
+                  MCQs (With Negative Marking: −1/3 & −2/3)
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div>
+                  <label htmlFor="mcq1-c" className="block text-[11px] font-medium text-slate-600">
+                    1-Mark Right
+                  </label>
+                  <input
+                    id="mcq1-c"
+                    type="number"
+                    min={0}
+                    value={mcq1Correct}
+                    onChange={(e) => setInt(setMcq1Correct)(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono tabular-nums text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="mcq1-w" className="block text-[11px] font-medium text-slate-600">
+                    1-Mark Wrong
+                  </label>
+                  <input
+                    id="mcq1-w"
+                    type="number"
+                    min={0}
+                    value={mcq1Wrong}
+                    onChange={(e) => setInt(setMcq1Wrong)(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono tabular-nums text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="mcq2-c" className="block text-[11px] font-medium text-slate-600">
+                    2-Mark Right
+                  </label>
+                  <input
+                    id="mcq2-c"
+                    type="number"
+                    min={0}
+                    value={mcq2Correct}
+                    onChange={(e) => setInt(setMcq2Correct)(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono tabular-nums text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="mcq2-w" className="block text-[11px] font-medium text-slate-600">
+                    2-Mark Wrong
+                  </label>
+                  <input
+                    id="mcq2-w"
+                    type="number"
+                    min={0}
+                    value={mcq2Wrong}
+                    onChange={(e) => setInt(setMcq2Wrong)(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono tabular-nums text-slate-900"
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="gate-mq" className="block text-xs font-medium text-slate-700 mb-1">
-                  Qualifying Cutoff (Mq)
-                </label>
-                <div className="flex items-center border border-slate-300 rounded-lg bg-white">
+            <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-800">
+                  NAT & MSQ Questions (Zero Negative Marking)
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div>
+                  <label htmlFor="nat1-c" className="block text-[11px] font-medium text-slate-600">
+                    1-Mark Right
+                  </label>
                   <input
-                    id="gate-mq"
+                    id="nat1-c"
                     type="number"
-                    min={1}
-                    max={99}
-                    step={0.1}
-                    value={qualifyingMarks}
-                    onChange={(e) => setQualifyingMarks(Math.max(1, Number(e.target.value)))}
-                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-transparent focus:outline-none"
+                    min={0}
+                    value={natMsq1Correct}
+                    onChange={(e) => setInt(setNatMsq1Correct)(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono tabular-nums text-slate-900"
                   />
-                  <span className="pr-2.5 text-[11px] font-mono text-slate-400">marks</span>
+                </div>
+                <div>
+                  <label htmlFor="nat1-w" className="block text-[11px] font-medium text-slate-600">
+                    1-Mark Wrong
+                  </label>
+                  <input
+                    id="nat1-w"
+                    type="number"
+                    min={0}
+                    value={natMsq1Wrong}
+                    onChange={(e) => setInt(setNatMsq1Wrong)(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono tabular-nums text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="nat2-c" className="block text-[11px] font-medium text-slate-600">
+                    2-Mark Right
+                  </label>
+                  <input
+                    id="nat2-c"
+                    type="number"
+                    min={0}
+                    value={natMsq2Correct}
+                    onChange={(e) => setInt(setNatMsq2Correct)(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono tabular-nums text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="nat2-w" className="block text-[11px] font-medium text-slate-600">
+                    2-Mark Wrong
+                  </label>
+                  <input
+                    id="nat2-w"
+                    type="number"
+                    min={0}
+                    value={natMsq2Wrong}
+                    onChange={(e) => setInt(setNatMsq2Wrong)(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono tabular-nums text-slate-900"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label htmlFor="gate-total-q" className="block text-xs font-medium text-slate-700">
+                  Total Questions
+                </label>
+                <input
+                  id="gate-total-q"
+                  type="number"
+                  min={1}
+                  value={totalPaperQuestions}
+                  onChange={(e) => setInt(setTotalPaperQuestions)(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900"
+                />
+              </div>
+              <div>
+                <label htmlFor="gate-mq" className="block text-xs font-medium text-slate-700">
+                  Qualifying Marks (M_q)
+                </label>
+                <input
+                  id="gate-mq"
+                  type="number"
+                  min={5}
+                  max={80}
+                  step={0.1}
+                  value={qualifyingMarks}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setQualifyingMarks(Math.max(1, Number(e.target.value) || 25));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900"
+                />
+              </div>
+              <div>
+                <label htmlFor="gate-mt" className="block text-xs font-medium text-slate-700">
+                  Top 0.1% Avg (M_t)
+                </label>
+                <input
+                  id="gate-mt"
+                  type="number"
+                  min={30}
+                  max={100}
+                  step={0.5}
+                  value={topAvgMarks}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setTopAvgMarks(Math.max(10, Number(e.target.value) || 75));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900"
+                />
+              </div>
+            </div>
+
+            {result.overLimitWarning && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900">
+                Attempted questions ({result.totalAttempted}) exceed total questions ({totalPaperQuestions}). Double-check your entered counts.
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 lg:col-span-6">
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-slate-200 pb-4">
+                <div>
+                  <div className="text-xs font-medium text-slate-500">Net Raw GATE Marks (Out of 100)</div>
+                  <div className="mt-1 text-3xl font-bold tracking-tight font-mono tabular-nums text-slate-900 sm:text-4xl">
+                    {result.rawMarks.toFixed(2)}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs text-slate-500">Estimated GATE Score</div>
+                  <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-emerald-700">
+                    {result.gateScore} / 1000
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-4 border-b border-slate-200 pb-5 sm:grid-cols-3">
+                <div>
+                  <div className="text-xs text-slate-500">Positive Marks</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-emerald-700">
+                    +{result.positiveMarks.toFixed(2)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">Negative Penalty</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-rose-700">
+                    −{result.negativePenalty.toFixed(2)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">Attempt Accuracy</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-slate-900">
+                    {result.accuracyPercent.toFixed(1)}%
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-700">100-Mark Paper Breakdown</span>
+                  <span className="font-mono tabular-nums text-slate-500">
+                    {result.totalCorrect} right · {result.totalWrong} wrong · {result.unanswered} skipped
+                  </span>
+                </div>
+                <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    style={{ width: `${posWidth}%` }}
+                    className="bg-emerald-600 transition-all duration-200"
+                    title={`Gross Positive Marks: ${result.positiveMarks.toFixed(2)}`}
+                  />
+                  <div
+                    style={{ width: `${negWidth}%` }}
+                    className="bg-rose-500 transition-all duration-200"
+                    title={`Negative Penalty: ${result.negativePenalty.toFixed(2)}`}
+                  />
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-4 text-xs text-slate-600">
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-600" />
+                    <span>Gross Positive (+{result.positiveMarks.toFixed(2)})</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-sm bg-rose-500" />
+                    <span>MCQ Deductions (−{result.negativePenalty.toFixed(2)})</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 rounded-lg border border-slate-200 bg-white p-3.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-slate-800">Estimated Standing</span>
+                  <span
+                    className={`font-semibold ${
+                      result.isQualified ? 'text-emerald-700' : 'text-rose-700'
+                    }`}
+                  >
+                    {result.isQualified ? 'Above Qualifying Cutoff' : 'Below Qualifying Cutoff'}
+                  </span>
+                </div>
+                <p className="mt-1 text-slate-600">{result.bandLabel}</p>
+              </div>
+            </div>
+
+            <div className="mt-6 grid grid-cols-3 gap-3 border-t border-slate-200 pt-4 text-center">
+              <div>
+                <div className="text-[11px] text-slate-500">1-Mk MCQ Penalty</div>
+                <div className="mt-0.5 text-sm font-semibold font-mono tabular-nums text-rose-700">
+                  −{result.neg1Mark.toFixed(2)}
                 </div>
               </div>
               <div>
-                <label htmlFor="gate-mt" className="block text-xs font-medium text-slate-700 mb-1">
-                  Top 0.1% Mean (Mt)
-                </label>
-                <div className="flex items-center border border-slate-300 rounded-lg bg-white">
-                  <input
-                    id="gate-mt"
-                    type="number"
-                    min={10}
-                    max={100}
-                    step={0.1}
-                    value={topAvgMarks}
-                    onChange={(e) => setTopAvgMarks(Math.max(10, Number(e.target.value)))}
-                    className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-transparent focus:outline-none"
-                  />
-                  <span className="pr-2.5 text-[11px] font-mono text-slate-400">marks</span>
+                <div className="text-[11px] text-slate-500">2-Mk MCQ Penalty</div>
+                <div className="mt-0.5 text-sm font-semibold font-mono tabular-nums text-rose-700">
+                  −{result.neg2Mark.toFixed(2)}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-500">Attempted / Total</div>
+                <div className="mt-0.5 text-sm font-semibold font-mono tabular-nums text-slate-900">
+                  {result.totalAttempted} / {totalPaperQuestions}
                 </div>
               </div>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Right: Hero Card, Mini-Cards, Visual Bar, Calculation Trace, Actions */}
-        <div className="lg:col-span-6 space-y-5">
-          {/* Primary Hero Card */}
-          <div className="bg-slate-900 text-white rounded-xl p-6">
-            <div className="flex items-center justify-between text-xs text-slate-300">
-              <span>Net Raw GATE Marks (Out of 100)</span>
-              <span className={stats.isQualified ? 'text-emerald-400 font-semibold' : 'text-amber-400 font-semibold'}>
-                {stats.isQualified ? 'Qualified (M ≥ Mq)' : 'Below Qualifying Cutoff'}
-              </span>
-            </div>
-            <div className="mt-2 text-3xl sm:text-4xl font-bold font-mono tabular-nums tracking-tight">
-              {stats.rawMarks.toFixed(2)}{' '}
-              <span className="text-lg font-normal text-slate-400">/ 100 marks</span>
-            </div>
-            <p className="mt-1.5 text-xs text-slate-400 font-mono tabular-nums">
-              Est. GATE Score: {stats.gateScore} / 1000 · {stats.estimatedRankBand}
-            </p>
-          </div>
-
-          {/* 4 Secondary Metric Mini-Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="border border-slate-200 bg-slate-50 rounded-lg p-3">
-              <span className="block text-[11px] font-medium text-slate-500">GATE Score</span>
-              <span className="mt-1 block text-sm font-bold font-mono tabular-nums text-slate-900">
-                {stats.gateScore} / 1000
-              </span>
-            </div>
-            <div className="border border-slate-200 bg-slate-50 rounded-lg p-3">
-              <span className="block text-[11px] font-medium text-slate-500">Positive Marks</span>
-              <span className="mt-1 block text-sm font-bold font-mono tabular-nums text-emerald-700">
-                +{stats.positiveMarks.toFixed(2)}
-              </span>
-            </div>
-            <div className="border border-slate-200 bg-slate-50 rounded-lg p-3">
-              <span className="block text-[11px] font-medium text-slate-500">Neg. Penalty</span>
-              <span className="mt-1 block text-sm font-bold font-mono tabular-nums text-rose-700">
-                -{stats.totalPenalty.toFixed(2)}
-              </span>
-            </div>
-            <div className="border border-slate-200 bg-slate-50 rounded-lg p-3">
-              <span className="block text-[11px] font-medium text-slate-500">Accuracy</span>
-              <span className="mt-1 block text-sm font-bold font-mono tabular-nums text-slate-900">
-                {stats.accuracyPct.toFixed(1)}%
-              </span>
-            </div>
-          </div>
-
-          {/* Visual Breakdown Bar */}
-          <div className="border border-slate-200 rounded-xl p-4">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-800 mb-2.5">
-              <span>100-Mark Composition: Net vs. Penalty vs. Unscored</span>
-              <span className="font-mono tabular-nums text-slate-500">
-                {stats.attemptedQuestions} / 65 Qs
-              </span>
-            </div>
-            <div className="h-3.5 w-full rounded-full overflow-hidden flex bg-slate-100">
-              <div
-                style={{ width: `${stats.netSharePct}%` }}
-                className="bg-emerald-600 h-full transition-all duration-200"
-              />
-              <div
-                style={{ width: `${stats.penaltySharePct}%` }}
-                className="bg-rose-600 h-full transition-all duration-200"
-              />
-              <div
-                style={{ width: `${stats.unscoredSharePct}%` }}
-                className="bg-slate-200 h-full transition-all duration-200"
-              />
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block" />
-                <span className="font-mono tabular-nums text-slate-800">
-                  Net: {stats.rawMarks.toFixed(1)}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-rose-600 inline-block" />
-                <span className="font-mono tabular-nums text-rose-700">
-                  Loss: -{stats.totalPenalty.toFixed(2)}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-slate-300 inline-block" />
-                <span className="font-mono tabular-nums text-slate-600">
-                  Unscored: {stats.unscoredSharePct.toFixed(1)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Step-by-Step Calculation Trace */}
-          <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/70">
-            <span className="block text-xs font-semibold text-slate-800 mb-2">
-              Step-by-Step Formula &amp; Score Trace
-            </span>
-            <ol className="space-y-1.5 text-xs font-mono tabular-nums text-slate-700">
-              <li>
-                1. Positive Marks = ({ga1Correct + tech1McqCorrect + tech1NoNegCorrect} × 1) + (
-                {ga2Correct + tech2McqCorrect + tech2NoNegCorrect} × 2) ={' '}
-                <span className="font-semibold text-emerald-700">+{stats.positiveMarks.toFixed(2)}</span>
-              </li>
-              <li>
-                2. Penalty = ({ga1Wrong + tech1McqWrong} × 1/3) + ({ga2Wrong + tech2McqWrong} × 2/3) ={' '}
-                <span className="font-semibold text-rose-700">-{stats.totalPenalty.toFixed(2)}</span>
-              </li>
-              <li>
-                3. Net Marks (M) = {stats.positiveMarks.toFixed(2)} − {stats.totalPenalty.toFixed(2)} ={' '}
-                <span className="font-semibold text-slate-900">{stats.rawMarks.toFixed(2)} / 100</span>
-              </li>
-              <li>
-                4. Score = 350 + 550 × ({stats.rawMarks.toFixed(1)} − {stats.mq}) / ({stats.mt} − {stats.mq}) ={' '}
-                <span className="font-semibold text-slate-900">{stats.gateScore}</span>
-              </li>
-            </ol>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleCopySummary}
-              className="flex-1 min-w-[160px] px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-            >
-              {copied ? 'Copied Summary!' : 'Copy Summary'}
-            </button>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="px-4 py-2.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-            >
-              Reset Inputs
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* AEO, GEO & AIO Content */}
-      <div className="mt-10 pt-8 border-t border-slate-200 space-y-8">
-        <div className="border border-slate-200 bg-slate-50 rounded-xl p-5 sm:p-6">
-          <h2 className="text-lg font-bold text-slate-900 mb-2">
-            Quick Answer &amp; Formula: GATE Marks and Score Calculation
+      <article className="mx-auto max-w-4xl space-y-8 text-slate-700 leading-relaxed">
+        <section className="space-y-3">
+          <h2 className="text-2xl font-bold text-slate-900">
+            How Does the GATE Calculator Compute Raw Marks and GATE Score?
           </h2>
-          <p className="text-sm text-slate-700 leading-relaxed max-w-3xl">
-            GATE raw marks equal positive marks minus negative penalties: 1/3 mark is deducted for each wrong 1-mark MCQ
-            and 2/3 mark for each wrong 2-mark MCQ, while MSQ and NAT questions carry zero negative marking. Normalized
-            GATE Score scales your marks from 350 at qualifying cutoff Mq up to 900 at top-0.1% average Mt.
+          <p className="text-base text-slate-700">
+            A GATE calculator computes your net raw marks out of 100 by adding +1 or +2 points for
+            every correct answer across MCQs, MSQs, and NATs, then subtracting 1/3 mark for each
+            wrong 1-mark MCQ and 2/3 mark for each wrong 2-mark MCQ. It then converts raw marks
+            into an official 0–1000 normalized GATE score using qualifying marks and the top 0.1%
+            benchmark.
           </p>
-          <div className="mt-3 pt-3 border-t border-slate-200 font-mono text-xs text-slate-800">
-            Formula: GATE Score = 350 + (900 − 350) × [(M − Mq) / (Mt − Mq)], capped at [0, 1000]
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-800 sm:text-sm">
+            Raw Marks = (Right_1 × 1 + Right_2 × 2) − (Wrong_MCQ1 / 3 + 2 × Wrong_MCQ2 / 3) |
+            GATE Score = 350 + (900 − 350) × (M − M_q) / (M_t − M_q)
           </div>
-        </div>
+        </section>
 
-        {/* GEO / AIO Reference Table */}
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 mb-3">
-            GATE Question Format Rules &amp; Marking Reference Table
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            How GATE Marking & Score Normalization Work Step by Step
           </h2>
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-700">
+          <p>
+            The Graduate Aptitude Test in Engineering (GATE) uses a 65-question, 100-mark exam
+            pattern combining 15 marks of General Aptitude with 85 marks of core engineering or
+            science subjects. Using a dedicated <strong>gate calculator</strong> immediately after
+            official response sheets are released prevents manual fraction errors across the three
+            question formats.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 1: Separate MCQs from MSQs and NATs Before Applying Negative Marking
+          </h3>
+          <p>
+            Not every wrong answer triggers a penalty in GATE. Multiple Choice Questions (MCQs)
+            carry strict negative marking—one-third (0.333) deducted for an incorrect 1-mark MCQ and
+            two-thirds (0.667) deducted for an incorrect 2-mark MCQ. By contrast, Numerical Answer
+            Type (NAT) questions and Multiple Select Questions (MSQs) have zero negative marking.
+            Separating these buckets is crucial because guessing on NATs or MSQs carries no
+            downside, whereas random MCQ guessing destroys raw marks rapidly.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 2: Sum Gross Positive Marks and Deduct Exact MCQ Penalties
+          </h3>
+          <p>
+            Multiply total correct 1-mark answers by 1 and correct 2-mark answers by 2. Subtract
+            (Wrong 1-mark MCQs ÷ 3) and (Wrong 2-mark MCQs × 2 ÷ 3). Unanswered questions earn 0
+            and lose 0. Dividing total correct responses by total attempted responses produces your
+            accuracy percentage, a key diagnostic metric for test-taking strategy.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 3: Convert Raw Marks to the Official 0–1000 GATE Score
+          </h3>
+          <p>
+            Because exam difficulty varies across subjects and multi-session shifts, admissions
+            committees and PSUs evaluate your normalized GATE score out of 1000 rather than raw
+            marks alone. In the official formula, <span className="font-mono">M_q</span> is the
+            qualifying mark for General category candidates (anchored at score 350), and{' '}
+            <span className="font-mono">M_t</span> is the average mark of the top 0.1% or top 10
+            candidates (anchored at score 900).
+          </p>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            Three Worked GATE Score Scenarios with Exact Numbers
+          </h2>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 1: Top-Tier IIT & PSU Contender (74.67 Raw Marks)
+          </h3>
+          <p>
+            Suppose a Computer Science candidate gets 14 right and 2 wrong in 1-mark MCQs, 18 right
+            and 2 wrong in 2-mark MCQs, plus 8 right in 1-mark NAT/MSQs and 10 right in 2-mark
+            NAT/MSQs (with 3 wrong each in NAT/MSQs). Gross positive marks equal 14 + 36 + 8 + 20 =
+            78.00. Negative marking applies only to MCQs: (2 × 1/3) + (2 × 2/3) = 0.67 + 1.33 =
+            2.00 marks deducted, yielding 76.00 net raw marks. With M_q = 27.6 and M_t = 78.5, the
+            estimated GATE score reaches 350 + 550 × (76.00 − 27.6) / (78.5 − 27.6) = 873 out of
+            1000.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 2: Safe Qualifier with Balanced Attempts (43.33 Raw Marks)
+          </h3>
+          <p>
+            A candidate scoring 10 right / 4 wrong in 1-mark MCQs, 11 right / 4 wrong in 2-mark
+            MCQs, and 6 right in each NAT/MSQ category earns 10 + 22 + 6 + 12 = 50.00 gross marks.
+            MCQ penalties total (4/3) + (8/3) = 12/3 = 4.00 marks, giving 46.00 net raw marks.
+            Plugging M = 46.00 into the same normalization parameters produces a GATE score of 549,
+            clearing qualification comfortably for NIT admissions.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 3: Cost of Aggressive MCQ Guessing (27.00 Raw Marks)
+          </h3>
+          <p>
+            Consider an examinee who achieves 8 right in 1-mark MCQs, 8 right in 2-mark MCQs, and 5
+            right in both 1-mark and 2-mark NAT/MSQs (39.00 gross marks), but guesses wildly and
+            gets 12 wrong in 1-mark MCQs and 12 wrong in 2-mark MCQs. Negative penalties hit (12 ×
+            1/3) + (12 × 2/3) = 4.00 + 8.00 = 12.00 marks lost, dragging raw marks down to 27.00—just
+            below a 27.6 qualifying cutoff. Skipping uncertain MCQs would have kept the score safely
+            above 39.
+          </p>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            GATE Question Format & Negative Marking Reference Table
+          </h2>
+          <p>
+            Every 65-question GATE paper distributes 100 marks across General Aptitude (15 marks)
+            and core subject sections (85 marks) using the exact scoring rules summarized below.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="bg-slate-100 text-xs font-semibold text-slate-700">
                 <tr>
-                  <th className="py-3 px-4 font-semibold">Question Type</th>
-                  <th className="py-3 px-4 font-semibold">Correct Marks</th>
-                  <th className="py-3 px-4 font-semibold">Wrong Penalty</th>
-                  <th className="py-3 px-4 font-semibold">Partial Credit</th>
+                  <th className="px-4 py-3">Question Type</th>
+                  <th className="px-4 py-3 text-right">Correct Marks</th>
+                  <th className="px-4 py-3 text-right">Wrong Penalty</th>
+                  <th className="px-4 py-3">Partial Credit?</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 text-slate-700 tabular-nums">
+              <tbody className="divide-y divide-slate-200 bg-white font-mono tabular-nums text-xs sm:text-sm">
                 <tr>
-                  <td className="py-2.5 px-4 font-medium text-slate-900">1-Mark MCQ</td>
-                  <td className="py-2.5 px-4 font-mono">+1.00</td>
-                  <td className="py-2.5 px-4 font-mono text-rose-700">-0.33 (1/3)</td>
-                  <td className="py-2.5 px-4">No</td>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">1-Mark MCQ (Single Choice)</td>
+                  <td className="px-4 py-3 text-right text-emerald-700">+1.00</td>
+                  <td className="px-4 py-3 text-right text-rose-700">−0.33 (1/3)</td>
+                  <td className="px-4 py-3 font-sans text-slate-600">No</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-medium text-slate-900">2-Mark MCQ</td>
-                  <td className="py-2.5 px-4 font-mono">+2.00</td>
-                  <td className="py-2.5 px-4 font-mono text-rose-700">-0.67 (2/3)</td>
-                  <td className="py-2.5 px-4">No</td>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">2-Mark MCQ (Single Choice)</td>
+                  <td className="px-4 py-3 text-right text-emerald-700">+2.00</td>
+                  <td className="px-4 py-3 text-right text-rose-700">−0.67 (2/3)</td>
+                  <td className="px-4 py-3 font-sans text-slate-600">No</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-medium text-slate-900">MSQ (Multiple Select)</td>
-                  <td className="py-2.5 px-4 font-mono">+1.00 or +2.00</td>
-                  <td className="py-2.5 px-4 font-mono text-emerald-700">0 (No negative)</td>
-                  <td className="py-2.5 px-4">No (all correct required)</td>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">1-Mark MSQ (Multiple Select)</td>
+                  <td className="px-4 py-3 text-right text-emerald-700">+1.00</td>
+                  <td className="px-4 py-3 text-right text-slate-700">0.00</td>
+                  <td className="px-4 py-3 font-sans text-slate-600">No (All options exact)</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-medium text-slate-900">NAT (Numerical Answer)</td>
-                  <td className="py-2.5 px-4 font-mono">+1.00 or +2.00</td>
-                  <td className="py-2.5 px-4 font-mono text-emerald-700">0 (No negative)</td>
-                  <td className="py-2.5 px-4">No (tolerance range)</td>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">2-Mark MSQ (Multiple Select)</td>
+                  <td className="px-4 py-3 text-right text-emerald-700">+2.00</td>
+                  <td className="px-4 py-3 text-right text-slate-700">0.00</td>
+                  <td className="px-4 py-3 font-sans text-slate-600">No (All options exact)</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">1-Mark & 2-Mark NAT (Numerical)</td>
+                  <td className="px-4 py-3 text-right text-emerald-700">+1.00 / +2.00</td>
+                  <td className="px-4 py-3 text-right text-slate-700">0.00</td>
+                  <td className="px-4 py-3 font-sans text-slate-600">Tolerance range allowed</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
-        {/* 5 Question-Based FAQs */}
-        <div className="space-y-5">
-          <h2 className="text-xl font-bold text-slate-900">GATE Calculator Frequently Asked Questions</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                How does negative marking work in the GATE exam?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Negative marking applies solely to Multiple Choice Questions (MCQs). Each wrong 1-mark MCQ deducts 1/3
-                (0.333) marks and each wrong 2-mark MCQ deducts 2/3 (0.667) marks. Unattempted questions, MSQs, and NAT
-                numerical questions carry zero negative marking.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                What is the difference between GATE marks and GATE score?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                GATE marks measure your score out of 100 on the exam paper. Your GATE score is a standardized 0–1000
-                rating valid for three years, computed from your paper&apos;s qualifying cutoff (score 350) and the
-                average marks of top 0.1% candidates (score 900).
-              </p>
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                How do OBC-NCL and SC/ST category cutoffs affect GATE qualification?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                OBC-NCL and EWS qualifying cutoffs are set at 90% of the General cutoff, while SC, ST, and PwD cutoffs
-                are two-thirds (66.7%) of the General cutoff. Qualifying unlocks a valid scorecard for M.Tech admissions
-                and PSU recruitment eligibility.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                How does multi-session normalization affect CSE, EC, or ME marks?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Papers conducted across multiple shifts—such as CS or ME—use statistical z-score normalization based on
-                top 0.1% and mean-plus-standard-deviation shift metrics. Entering your expected normalized marks into M
-                gives the closest GATE score projection.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                What GATE score is usually needed for top IIT M.Tech or PSU calls?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                In core streams like CS, EC, EE, and ME, scores above 750–800 often align with top-1,000 ranks
-                competitive for older IITs and major PSUs, whereas scores between 550 and 700 commonly open NIT and
-                interdisciplinary program admissions.
-              </p>
-            </div>
-          </div>
-        </div>
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            Common Scoring Mistakes & Exam Strategy Rules
+          </h2>
 
-        {/* Key Assumptions & Verification Note */}
-        <div className="border border-slate-200 rounded-xl p-5 bg-slate-50/50 text-xs text-slate-600 leading-relaxed space-y-1.5">
-          <p className="font-semibold text-slate-800">
-            Key Assumptions, Rules &amp; Official Verification Note
-          </p>
+          <h3 className="text-lg font-semibold text-slate-900">
+            Do Not Assume Partial Credit on MSQs
+          </h3>
           <p>
-            Preset Mq and Mt benchmarks reflect representative historical GATE cycles across 65 questions totaling 100
-            marks (15 General Aptitude + 85 Technical). Official qualifying marks, multi-session normalization, and All
-            India Rank (AIR) are released exclusively by the organizing IIT/IISc GATE portal.
+            A frequent misconception when checking answer keys with a gate calculator is awarding
+            partial credit for selecting two out of three correct options in an MSQ. Official GATE
+            evaluation is strictly binary for MSQs: you earn full marks only if your selected subset
+            matches the official key 100%, and 0 marks otherwise. Fortunately, there is no negative
+            marking if you miss an option.
           </p>
-        </div>
-      </div>
-    </section>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Check Multi-Session Normalization for High-Volume Papers
+          </h3>
+          <p>
+            Papers with massive registration counts—such as Computer Science (CS), Civil (CE), and
+            Mechanical (ME)—often run across two or more exam sessions. If your branch uses
+            multi-session normalization, your normalized marks{' '}
+            <span className="font-mono">M</span> may shift slightly upward or downward relative to
+            raw response-sheet marks before the 0–1000 GATE score formula is applied.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Never Leave NATs or MSQs Blank
+          </h3>
+          <p>
+            Because NAT and MSQ items carry zero negative penalty, leaving them blank guarantees 0
+            points, whereas an educated estimate has positive expected value. Reserve strict
+            elimination discipline for MCQs—only guess an MCQ when you have reliably eliminated at
+            least two of the four options.
+          </p>
+        </section>
+
+        <section className="space-y-5 border-t border-slate-200 pt-8">
+          <h2 className="text-xl font-bold text-slate-900">
+            Frequently Asked Questions About the GATE Calculator
+          </h2>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              1. How is negative marking calculated in GATE 1-mark and 2-mark questions?
+            </h3>
+            <p className="mt-1 text-sm">
+              Negative marking applies exclusively to Multiple Choice Questions (MCQs). Every wrong
+              1-mark MCQ deducts 1/3 (0.333) mark, and every wrong 2-mark MCQ deducts 2/3 (0.667)
+              mark. Three wrong 1-mark MCQs wipe out one correct 1-mark answer. MSQs and NAT
+              questions carry zero negative marking.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              2. What is the difference between GATE raw marks and GATE score?
+            </h3>
+            <p className="mt-1 text-sm">
+              Raw marks are your direct exam total out of 100 after positive marks and negative
+              deductions. Your GATE score (scaled 0 to 1000) is a standardized metric derived from
+              raw marks, the general qualifying mark (M_q), and the top 0.1% average mark (M_t),
+              allowing fair comparison across different paper difficulties and years.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              3. Is there any negative marking for MSQ or NAT questions in GATE?
+            </h3>
+            <p className="mt-1 text-sm">
+              No. Neither Multiple Select Questions (MSQs) nor Numerical Answer Type (NAT)
+              questions carry negative marking. If you enter an incorrect number on a NAT or choose
+              an incomplete option combination on an MSQ, you simply score 0 marks for that question
+              with no deduction from your total.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              4. How many total questions and marks are in a standard GATE paper?
+            </h3>
+            <p className="mt-1 text-sm">
+              A standard GATE paper consists of 65 questions totaling 100 marks over 3 hours. Ten
+              questions (15 marks) belong to General Aptitude—five 1-mark and five 2-mark
+              questions—while 55 questions (85 marks) test core subject and engineering mathematics
+              concepts through 1-mark and 2-mark items.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              5. How accurate is the normalized GATE score estimator?
+            </h3>
+            <p className="mt-1 text-sm">
+              Our calculator implements the exact official GATE score formula published in the
+              information brochure. Because official qualifying marks (M_q) and top 0.1% average
+              marks (M_t) vary each year by subject paper, adjusting those two benchmark inputs to
+              match your branch's historical or expected values makes the score estimate highly
+              reliable.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              6. What happens if a question is marked MTA (Marks to All) in the final key?
+            </h3>
+            <p className="mt-1 text-sm">
+              When an ambiguous or flawed question is declared Marks to All (MTA) by the organizing
+              institute, every candidate who appeared for the exam receives full +1 or +2 credit for
+              that question regardless of whether they attempted it, and any negative penalty is
+              removed. Simply add that item to your correct count.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              7. What GATE score is generally required for top IITs or PSUs?
+            </h3>
+            <p className="mt-1 text-sm">
+              While cutoffs depend on branch and category, a normalized GATE score above 750–850
+              (typically 65+ raw marks in major branches) usually positions General-category
+              candidates competitively for top IIT M.Tech specializations and PSU shortlist calls,
+              whereas scores between 500 and 700 open strong NIT and interdisciplinary IIT seats.
+            </p>
+          </div>
+        </section>
+      </article>
+    </div>
   );
 }

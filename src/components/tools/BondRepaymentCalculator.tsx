@@ -1,454 +1,373 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState, useMemo } from 'react';
 
-type PaymentFrequency = 'semi_annual' | 'annual' | 'quarterly' | 'monthly';
-type BondStructure = 'amortizing' | 'bullet_coupon';
-
-interface FrequencyMeta {
-  label: string;
-  periodsPerYear: number;
-  unitLabel: string;
-}
+type BondMode = 'amortizing' | 'coupon';
+type PaymentFrequency = 'Monthly' | 'Quarterly' | 'Semi-Annual' | 'Annual';
 
 interface BondPreset {
   id: string;
   label: string;
   summary: string;
+  mode: BondMode;
   principal: number;
-  annualRate: number;
+  annualRatePercent: number;
   frequency: PaymentFrequency;
   termYears: number;
-  extraPrincipal: number;
-  structure: BondStructure;
+  extraPrincipalPerPeriod: number;
+  currencySymbol: string;
 }
 
-interface YearlyScheduleRow {
+interface AmortizationRow {
   year: number;
-  openingBalance: number;
-  interestPaid: number;
+  payment: number;
   principalPaid: number;
-  extraPaid: number;
-  totalPaid: number;
+  interestPaid: number;
   endingBalance: number;
 }
 
-interface BondCalculationResult {
-  scheduledPeriodicPayment: number;
-  totalPeriodicOutlay: number;
-  totalInterestPaid: number;
-  totalPrincipalRepaid: number;
-  totalAmountRepaid: number;
-  baselineTotalInterest: number;
-  interestSaved: number;
-  actualPeriods: number;
-  scheduledPeriods: number;
-  periodsSaved: number;
-  periodicRatePct: number;
-  yearlySchedule: YearlyScheduleRow[];
-}
-
-const FREQUENCY_MAP: Record<PaymentFrequency, FrequencyMeta> = {
-  semi_annual: { label: 'Semi-Annual (2/yr)', periodsPerYear: 2, unitLabel: 'Half-Year' },
-  annual: { label: 'Annual (1/yr)', periodsPerYear: 1, unitLabel: 'Year' },
-  quarterly: { label: 'Quarterly (4/yr)', periodsPerYear: 4, unitLabel: 'Quarter' },
-  monthly: { label: 'Monthly (12/yr)', periodsPerYear: 12, unitLabel: 'Month' },
-};
-
-const BOND_PRESETS: BondPreset[] = [
+const PRESETS: BondPreset[] = [
   {
-    id: 'property-bond',
-    label: 'Property Bond · $250,000',
-    summary: '20-year amortizing bond at 8.50% with monthly repayments',
-    principal: 250000,
-    annualRate: 8.5,
-    frequency: 'monthly',
+    id: 'home-bond-monthly',
+    label: 'Home Bond ($350k / 20yr)',
+    summary: 'Standard 20-year monthly amortizing bond at 7.25% interest',
+    mode: 'amortizing',
+    principal: 350000,
+    annualRatePercent: 7.25,
+    frequency: 'Monthly',
     termYears: 20,
-    extraPrincipal: 0,
-    structure: 'amortizing',
+    extraPrincipalPerPeriod: 0,
+    currencySymbol: '$',
   },
   {
     id: 'accelerated-bond',
-    label: 'Accelerated · +$350/mo',
-    summary: '$250,000 bond at 8.50% with $350 extra monthly principal payment',
-    principal: 250000,
-    annualRate: 8.5,
-    frequency: 'monthly',
+    label: 'Extra Principal (+$300/mo)',
+    summary: 'Shows interest & years saved with extra principal payments',
+    mode: 'amortizing',
+    principal: 350000,
+    annualRatePercent: 7.25,
+    frequency: 'Monthly',
     termYears: 20,
-    extraPrincipal: 350,
-    structure: 'amortizing',
+    extraPrincipalPerPeriod: 300,
+    currencySymbol: '$',
   },
   {
-    id: 'corporate-semi',
-    label: 'Corporate Bond · $100,000',
-    summary: '10-year semi-annual fixed-coupon bond at 5.75% coupon rate',
+    id: 'sa-rand-bond',
+    label: 'R1.8M Property Bond (11.25%)',
+    summary: 'Typical South African home bond with R1,500/mo extra',
+    mode: 'amortizing',
+    principal: 1800000,
+    annualRatePercent: 11.25,
+    frequency: 'Monthly',
+    termYears: 20,
+    extraPrincipalPerPeriod: 1500,
+    currencySymbol: 'R',
+  },
+  {
+    id: 'semi-annual-coupon',
+    label: '10-Yr Coupon Bond (5.5%)',
+    summary: 'Semi-annual fixed-income bond paying coupons + face at maturity',
+    mode: 'coupon',
     principal: 100000,
-    annualRate: 5.75,
-    frequency: 'semi_annual',
+    annualRatePercent: 5.5,
+    frequency: 'Semi-Annual',
     termYears: 10,
-    extraPrincipal: 0,
-    structure: 'bullet_coupon',
-  },
-  {
-    id: 'municipal-quarterly',
-    label: 'Amortizing Note · $50,000',
-    summary: '7-year quarterly amortizing bond at 4.80% with $250 extra principal',
-    principal: 50000,
-    annualRate: 4.8,
-    frequency: 'quarterly',
-    termYears: 7,
-    extraPrincipal: 250,
-    structure: 'amortizing',
+    extraPrincipalPerPeriod: 0,
+    currencySymbol: '$',
   },
 ];
 
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
+function periodsPerYear(freq: PaymentFrequency): number {
+  if (freq === 'Monthly') return 12;
+  if (freq === 'Quarterly') return 4;
+  if (freq === 'Semi-Annual') return 2;
+  return 1;
+}
+
+function fmtMoney(val: number, symbol: string): string {
+  const safe = Number.isFinite(val) ? val : 0;
+  return `${symbol}${safe.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(value);
-}
-
-function formatWholeCurrency(value: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function simulateBondSchedule(
-  principal: number,
-  annualRate: number,
-  periodsPerYear: number,
-  termYears: number,
-  extraPrincipal: number,
-  structure: BondStructure
-): {
-  scheduledPeriodicPayment: number;
-  totalInterestPaid: number;
-  totalPrincipalRepaid: number;
-  totalAmountRepaid: number;
-  actualPeriods: number;
-  yearlySchedule: YearlyScheduleRow[];
-} {
-  const scheduledPeriods = Math.max(1, Math.round(termYears * periodsPerYear));
-  const periodicRate = Math.max(0, annualRate) / 100 / periodsPerYear;
-
-  let scheduledPeriodicPayment = 0;
-  if (structure === 'amortizing') {
-    if (periodicRate === 0) {
-      scheduledPeriodicPayment = principal / scheduledPeriods;
-    } else {
-      const factor = Math.pow(1 + periodicRate, scheduledPeriods);
-      scheduledPeriodicPayment = (principal * (periodicRate * factor)) / (factor - 1);
-    }
-  } else {
-    scheduledPeriodicPayment = principal * periodicRate;
-  }
-
-  let balance = principal;
-  let totalInterestPaid = 0;
-  let totalPrincipalRepaid = 0;
-  let actualPeriods = 0;
-  const yearlySchedule: YearlyScheduleRow[] = [];
-
-  for (let year = 1; year <= termYears && balance > 0.005; year++) {
-    const openingBalance = balance;
-    let yearInterest = 0;
-    let yearPrincipal = 0;
-    let yearExtra = 0;
-
-    for (let p = 1; p <= periodsPerYear && balance > 0.005; p++) {
-      actualPeriods += 1;
-      const interestForPeriod = balance * periodicRate;
-      let principalForPeriod = 0;
-
-      if (structure === 'amortizing') {
-        principalForPeriod = Math.min(balance, Math.max(0, scheduledPeriodicPayment - interestForPeriod));
-      } else {
-        const isFinalPeriod = year === termYears && p === periodsPerYear;
-        principalForPeriod = isFinalPeriod ? balance : 0;
-      }
-
-      const remainingAfterScheduled = Math.max(0, balance - principalForPeriod);
-      const extraForPeriod = Math.min(remainingAfterScheduled, Math.max(0, extraPrincipal));
-
-      balance = Math.max(0, remainingAfterScheduled - extraForPeriod);
-      yearInterest += interestForPeriod;
-      yearPrincipal += principalForPeriod;
-      yearExtra += extraForPeriod;
-    }
-
-    totalInterestPaid += yearInterest;
-    totalPrincipalRepaid += yearPrincipal + yearExtra;
-
-    yearlySchedule.push({
-      year,
-      openingBalance,
-      interestPaid: yearInterest,
-      principalPaid: yearPrincipal,
-      extraPaid: yearExtra,
-      totalPaid: yearInterest + yearPrincipal + yearExtra,
-      endingBalance: balance,
-    });
-  }
-
-  return {
-    scheduledPeriodicPayment,
-    totalInterestPaid,
-    totalPrincipalRepaid,
-    totalAmountRepaid: totalInterestPaid + totalPrincipalRepaid,
-    actualPeriods,
-    yearlySchedule,
-  };
+  })}`;
 }
 
 export default function BondRepaymentCalculator() {
-  const [principal, setPrincipal] = useState<number>(250000);
-  const [annualRate, setAnnualRate] = useState<number>(8.5);
-  const [frequency, setFrequency] = useState<PaymentFrequency>('monthly');
+  const [activePreset, setActivePreset] = useState<string>('home-bond-monthly');
+  const [mode, setMode] = useState<BondMode>('amortizing');
+  const [principal, setPrincipal] = useState<number>(350000);
+  const [annualRatePercent, setAnnualRatePercent] = useState<number>(7.25);
+  const [frequency, setFrequency] = useState<PaymentFrequency>('Monthly');
   const [termYears, setTermYears] = useState<number>(20);
-  const [extraPrincipal, setExtraPrincipal] = useState<number>(0);
-  const [structure, setStructure] = useState<BondStructure>('amortizing');
-  const [activePreset, setActivePreset] = useState<string>('property-bond');
-
-  const freqMeta = FREQUENCY_MAP[frequency];
-
-  const result: BondCalculationResult = useMemo(() => {
-    const safePrincipal = Math.max(0, Number.isFinite(principal) ? principal : 0);
-    const safeRate = Math.max(0, Math.min(50, Number.isFinite(annualRate) ? annualRate : 0));
-    const safeYears = Math.max(1, Math.min(50, Math.round(Number.isFinite(termYears) ? termYears : 1)));
-    const safeExtra = Math.max(0, Number.isFinite(extraPrincipal) ? extraPrincipal : 0);
-
-    const activeSim = simulateBondSchedule(
-      safePrincipal,
-      safeRate,
-      freqMeta.periodsPerYear,
-      safeYears,
-      safeExtra,
-      structure
-    );
-
-    const baselineSim =
-      safeExtra > 0
-        ? simulateBondSchedule(
-            safePrincipal,
-            safeRate,
-            freqMeta.periodsPerYear,
-            safeYears,
-            0,
-            structure
-          )
-        : activeSim;
-
-    const scheduledPeriods = safeYears * freqMeta.periodsPerYear;
-    const interestSaved = Math.max(0, baselineSim.totalInterestPaid - activeSim.totalInterestPaid);
-    const periodsSaved = Math.max(0, baselineSim.actualPeriods - activeSim.actualPeriods);
-
-    return {
-      scheduledPeriodicPayment: activeSim.scheduledPeriodicPayment,
-      totalPeriodicOutlay: activeSim.scheduledPeriodicPayment + safeExtra,
-      totalInterestPaid: activeSim.totalInterestPaid,
-      totalPrincipalRepaid: activeSim.totalPrincipalRepaid,
-      totalAmountRepaid: activeSim.totalAmountRepaid,
-      baselineTotalInterest: baselineSim.totalInterestPaid,
-      interestSaved,
-      actualPeriods: activeSim.actualPeriods,
-      scheduledPeriods,
-      periodsSaved,
-      periodicRatePct: safeRate / freqMeta.periodsPerYear,
-      yearlySchedule: activeSim.yearlySchedule,
-    };
-  }, [principal, annualRate, freqMeta.periodsPerYear, termYears, extraPrincipal, structure]);
+  const [extraPrincipalPerPeriod, setExtraPrincipalPerPeriod] = useState<number>(0);
+  const [currencySymbol, setCurrencySymbol] = useState<string>('$');
 
   const applyPreset = (preset: BondPreset) => {
     setActivePreset(preset.id);
+    setMode(preset.mode);
     setPrincipal(preset.principal);
-    setAnnualRate(preset.annualRate);
+    setAnnualRatePercent(preset.annualRatePercent);
     setFrequency(preset.frequency);
     setTermYears(preset.termYears);
-    setExtraPrincipal(preset.extraPrincipal);
-    setStructure(preset.structure);
+    setExtraPrincipalPerPeriod(preset.extraPrincipalPerPeriod);
+    setCurrencySymbol(preset.currencySymbol);
   };
 
-  const principalPct =
-    result.totalAmountRepaid > 0
-      ? (result.totalPrincipalRepaid / result.totalAmountRepaid) * 100
-      : 100;
-  const interestPct = Math.max(0, 100 - principalPct);
+  const result = useMemo(() => {
+    const P = Math.max(0, principal);
+    const annualRate = Math.max(0, Math.min(40, annualRatePercent)) / 100;
+    const ppy = periodsPerYear(frequency);
+    const years = Math.max(1, Math.min(50, Math.round(termYears)));
+    const totalScheduledPeriods = years * ppy;
+    const periodicRate = annualRate / ppy;
+    const extra = mode === 'amortizing' ? Math.max(0, extraPrincipalPerPeriod) : 0;
 
-  const payoffYearsFormatted = (result.actualPeriods / freqMeta.periodsPerYear).toFixed(1);
+    if (mode === 'coupon') {
+      const periodicCoupon = P * periodicRate;
+      const totalInterest = periodicCoupon * totalScheduledPeriods;
+      const totalRepaid = P + totalInterest;
+      const schedule: AmortizationRow[] = [];
+
+      for (let yr = 1; yr <= years; yr++) {
+        const isFinal = yr === years;
+        const yrInterest = periodicCoupon * ppy;
+        const yrPrincipal = isFinal ? P : 0;
+        if (yr <= 3 || yr === Math.ceil(years / 2) || isFinal) {
+          schedule.push({
+            year: yr,
+            payment: yrInterest + yrPrincipal,
+            principalPaid: yrPrincipal,
+            interestPaid: yrInterest,
+            endingBalance: isFinal ? 0 : P,
+          });
+        }
+      }
+
+      return {
+        basePeriodicPayment: periodicCoupon,
+        effectivePeriodicPayment: periodicCoupon,
+        totalInterest,
+        totalRepaid,
+        actualPeriods: totalScheduledPeriods,
+        baselineTotalInterest: totalInterest,
+        interestSaved: 0,
+        periodsSaved: 0,
+        ppy,
+        schedule,
+      };
+    }
+
+    // Standard amortizing bond formula
+    let basePeriodicPayment = 0;
+    if (P > 0) {
+      if (periodicRate === 0) {
+        basePeriodicPayment = P / totalScheduledPeriods;
+      } else {
+        const factor = Math.pow(1 + periodicRate, totalScheduledPeriods);
+        basePeriodicPayment = (P * (periodicRate * factor)) / (factor - 1);
+      }
+    }
+
+    const baselineTotalInterest = Math.max(0, basePeriodicPayment * totalScheduledPeriods - P);
+
+    let balance = P;
+    let totalInterest = 0;
+    let totalRepaid = 0;
+    let actualPeriods = 0;
+    const schedule: AmortizationRow[] = [];
+
+    for (let yr = 1; yr <= years; yr++) {
+      let yrPay = 0;
+      let yrPrin = 0;
+      let yrInt = 0;
+
+      for (let p = 1; p <= ppy; p++) {
+        if (balance <= 0.005) break;
+        actualPeriods++;
+        const interestForPeriod = balance * periodicRate;
+        const desiredTotal = basePeriodicPayment + extra;
+        const maxNeeded = balance + interestForPeriod;
+        const actualPayment = Math.min(maxNeeded, desiredTotal);
+        const principalForPeriod = actualPayment - interestForPeriod;
+
+        balance = Math.max(0, balance - principalForPeriod);
+        totalInterest += interestForPeriod;
+        totalRepaid += actualPayment;
+
+        yrPay += actualPayment;
+        yrPrin += principalForPeriod;
+        yrInt += interestForPeriod;
+      }
+
+      if (yr === 1 || yr === 2 || yr === 5 || yr === 10 || yr === 15 || yr === years || balance <= 0.005) {
+        schedule.push({
+          year: yr,
+          payment: yrPay,
+          principalPaid: yrPrin,
+          interestPaid: yrInt,
+          endingBalance: balance,
+        });
+      }
+
+      if (balance <= 0.005) break;
+    }
+
+    // Deduplicate final year if already added
+    const dedupSchedule: AmortizationRow[] = [];
+    const seenYears = new Set<number>();
+    for (const row of schedule) {
+      if (!seenYears.has(row.year)) {
+        seenYears.add(row.year);
+        dedupSchedule.push(row);
+      }
+    }
+
+    return {
+      basePeriodicPayment,
+      effectivePeriodicPayment: basePeriodicPayment + extra,
+      totalInterest,
+      totalRepaid,
+      actualPeriods,
+      baselineTotalInterest,
+      interestSaved: Math.max(0, baselineTotalInterest - totalInterest),
+      periodsSaved: Math.max(0, totalScheduledPeriods - actualPeriods),
+      ppy,
+      schedule: dedupSchedule,
+    };
+  }, [mode, principal, annualRatePercent, frequency, termYears, extraPrincipalPerPeriod]);
+
+  const principalShare =
+    result.totalRepaid > 0 ? (Math.max(0, principal) / result.totalRepaid) * 100 : 100;
+  const interestShare =
+    result.totalRepaid > 0 ? (result.totalInterest / result.totalRepaid) * 100 : 0;
 
   return (
-    <div className="w-full max-w-6xl mx-auto space-y-10 text-slate-900">
-      {/* Scenario Presets */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Bond Repayment Scenarios
-            </h2>
-            <p className="text-sm text-slate-500">
-              Compare amortizing property bonds, accelerated payoff plans, or fixed-coupon bonds.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => applyPreset(BOND_PRESETS[0])}
-            className="self-start sm:self-auto px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
-          >
-            Reset Defaults
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {BOND_PRESETS.map((preset) => {
-            const isSelected = activePreset === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => applyPreset(preset)}
-                className={`text-left p-3.5 rounded-lg border transition-colors ${
-                  isSelected
-                    ? 'border-emerald-600 bg-emerald-50/60'
-                    : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-50'
-                }`}
-              >
-                <div className="text-sm font-semibold text-slate-900 tabular-nums">
-                  {preset.label}
-                </div>
-                <div className="mt-1 text-xs text-slate-600 leading-relaxed">
-                  {preset.summary}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Main Calculator Grid */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Inputs */}
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
+    <div className="space-y-12">
+      <section className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+        <div className="mb-6 flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              Bond &amp; Repayment Inputs
+              Bond Repayment & Amortization Schedule Calculator
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Face or principal amount · Coupon / interest rate · Payment schedule
+            <p className="mt-1 text-sm text-slate-500">
+              Calculate periodic repayments for amortizing property/loan bonds or fixed-income coupon schedules with extra principal simulation.
             </p>
           </div>
+          <div className="grid grid-cols-2 gap-1 self-start rounded-lg bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setActivePreset('custom');
+                setMode('amortizing');
+              }}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                mode === 'amortizing'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Amortizing Bond
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActivePreset('custom');
+                setMode('coupon');
+              }}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                mode === 'coupon'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Coupon Bond
+            </button>
+          </div>
+        </div>
 
-          <div className="space-y-4">
-            <div>
-              <span className="block text-sm font-medium text-slate-700 mb-1.5">
-                Repayment Structure
-              </span>
-              <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
+        <div className="mb-7">
+          <div className="mb-2 text-xs font-medium text-slate-500">Quick Bond Scenarios</div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {PRESETS.map((preset) => {
+              const isSelected = activePreset === preset.id;
+              return (
                 <button
+                  key={preset.id}
                   type="button"
-                  onClick={() => {
-                    setActivePreset('');
-                    setStructure('amortizing');
-                  }}
-                  className={`py-2 px-3 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                    structure === 'amortizing'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                  onClick={() => applyPreset(preset)}
+                  className={`rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
+                    isSelected
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-slate-300 hover:bg-slate-100'
                   }`}
                 >
-                  Amortizing Bond
+                  <div className="text-xs font-semibold whitespace-nowrap truncate">{preset.label}</div>
+                  <div
+                    className={`mt-0.5 text-[11px] line-clamp-1 ${
+                      isSelected ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    {preset.summary}
+                  </div>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActivePreset('');
-                    setStructure('bullet_coupon');
-                  }}
-                  className={`py-2 px-3 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                    structure === 'bullet_coupon'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Bullet / Coupon Bond
-                </button>
-              </div>
-            </div>
+              );
+            })}
+          </div>
+        </div>
 
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="space-y-5 lg:col-span-5">
             <div>
-              <label
-                htmlFor="bond-principal"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
-              >
-                Face / Principal Value (USD)
+              <label htmlFor="bond-principal" className="block text-xs font-medium text-slate-700">
+                {mode === 'coupon' ? 'Bond Face / Par Value' : 'Bond Principal Amount'}
               </label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-mono">
-                  $
-                </span>
+              <div className="mt-1.5 flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-slate-900 focus-within:ring-1 focus-within:ring-slate-900">
+                <select
+                  aria-label="Currency symbol"
+                  value={currencySymbol}
+                  onChange={(e) => setCurrencySymbol(e.target.value)}
+                  className="border-r border-slate-200 bg-slate-50 px-2.5 py-2.5 text-sm font-medium text-slate-700 rounded-l-lg"
+                >
+                  <option value="$">$</option>
+                  <option value="R">R</option>
+                  <option value="£">£</option>
+                  <option value="€">€</option>
+                </select>
                 <input
                   id="bond-principal"
                   type="number"
                   min={0}
-                  step={1000}
+                  step={5000}
                   value={principal}
                   onChange={(e) => {
-                    setActivePreset('');
+                    setActivePreset('custom');
                     setPrincipal(Math.max(0, Number(e.target.value) || 0));
                   }}
-                  className="w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3.5 py-2.5 text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
+                  className="w-full px-3 py-2.5 text-sm font-mono tabular-nums text-slate-900 focus:outline-none rounded-r-lg"
                 />
               </div>
-              <input
-                type="range"
-                min={5000}
-                max={1000000}
-                step={5000}
-                aria-label="Bond Principal Slider"
-                value={Math.min(1000000, principal)}
-                onChange={(e) => {
-                  setActivePreset('');
-                  setPrincipal(Number(e.target.value));
-                }}
-                className="w-full mt-2 accent-emerald-700 cursor-pointer"
-              />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label
-                  htmlFor="bond-rate"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
-                >
-                  Coupon / Interest Rate (%)
+                <label htmlFor="bond-rate" className="block text-xs font-medium text-slate-700">
+                  {mode === 'coupon' ? 'Annual Coupon Rate (%)' : 'Annual Interest Rate (%)'}
                 </label>
-                <div className="relative">
-                  <input
-                    id="bond-rate"
-                    type="number"
-                    min={0}
-                    max={50}
-                    step={0.125}
-                    value={annualRate}
-                    onChange={(e) => {
-                      setActivePreset('');
-                      setAnnualRate(Math.max(0, Math.min(50, Number(e.target.value) || 0)));
-                    }}
-                    className="w-full rounded-lg border border-slate-300 bg-white pl-3.5 pr-8 py-2.5 text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
-                  />
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-mono">
-                    %
-                  </span>
-                </div>
+                <input
+                  id="bond-rate"
+                  type="number"
+                  min={0}
+                  max={40}
+                  step={0.125}
+                  value={annualRatePercent}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setAnnualRatePercent(Math.max(0, Number(e.target.value) || 0));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-mono tabular-nums text-slate-900"
+                />
               </div>
 
               <div>
-                <label
-                  htmlFor="bond-term"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
-                >
+                <label htmlFor="bond-term" className="block text-xs font-medium text-slate-700">
                   Bond Term (Years)
                 </label>
                 <input
@@ -459,380 +378,323 @@ export default function BondRepaymentCalculator() {
                   step={1}
                   value={termYears}
                   onChange={(e) => {
-                    setActivePreset('');
-                    setTermYears(Math.max(1, Math.min(50, Math.round(Number(e.target.value) || 1))));
+                    setActivePreset('custom');
+                    setTermYears(Math.max(1, Number(e.target.value) || 1));
                   }}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-mono tabular-nums text-slate-900"
                 />
               </div>
             </div>
 
             <div>
-              <label
-                htmlFor="bond-frequency"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
-              >
-                Payment Frequency
-              </label>
-              <select
-                id="bond-frequency"
-                value={frequency}
-                onChange={(e) => {
-                  setActivePreset('');
-                  setFrequency(e.target.value as PaymentFrequency);
-                }}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
-              >
-                <option value="semi_annual">Semi-Annual (2 payments/year)</option>
-                <option value="annual">Annual (1 payment/year)</option>
-                <option value="quarterly">Quarterly (4 payments/year)</option>
-                <option value="monthly">Monthly (12 payments/year)</option>
-              </select>
+              <span className="block text-xs font-medium text-slate-700">Payment Frequency</span>
+              <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:grid-cols-4">
+                {(['Monthly', 'Quarterly', 'Semi-Annual', 'Annual'] as PaymentFrequency[]).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => {
+                      setActivePreset('custom');
+                      setFrequency(f);
+                    }}
+                    className={`rounded-md py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                      frequency === f
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="bond-extra"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
-              >
-                Optional Extra Principal Payment (Per {freqMeta.unitLabel})
-              </label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-mono">
-                  $
-                </span>
+            {mode === 'amortizing' && (
+              <div>
+                <label htmlFor="bond-extra" className="block text-xs font-medium text-slate-700">
+                  Optional Extra Principal Payment ({currencySymbol} / {frequency})
+                </label>
                 <input
                   id="bond-extra"
                   type="number"
                   min={0}
                   step={50}
-                  value={extraPrincipal}
+                  value={extraPrincipalPerPeriod}
                   onChange={(e) => {
-                    setActivePreset('');
-                    setExtraPrincipal(Math.max(0, Number(e.target.value) || 0));
+                    setActivePreset('custom');
+                    setExtraPrincipalPerPeriod(Math.max(0, Number(e.target.value) || 0));
                   }}
-                  className="w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3.5 py-2.5 text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-mono tabular-nums text-slate-900"
                 />
               </div>
-              <p className="text-xs text-slate-500 mt-1">
-                Applies directly to principal balance each {freqMeta.unitLabel.toLowerCase()} to reduce future interest.
-              </p>
-            </div>
+            )}
           </div>
-        </div>
 
-        {/* Outputs & Schedule */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
-            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 pb-5 border-b border-slate-100">
-              <div>
-                <h2 className="text-sm font-medium text-slate-500">
-                  {structure === 'amortizing'
-                    ? `Periodic Repayment (${freqMeta.label})`
-                    : `Periodic Coupon Payment (${freqMeta.label})`}
-                </h2>
-                <div className="text-3xl sm:text-4xl font-bold font-mono tabular-nums text-slate-900 mt-1">
-                  {formatCurrency(result.scheduledPeriodicPayment)}
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 lg:col-span-7">
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-slate-200 pb-4">
+                <div>
+                  <div className="text-xs font-medium text-slate-500">
+                    {mode === 'coupon'
+                      ? `${frequency} Coupon Payment`
+                      : `Scheduled ${frequency} Repayment`}
+                  </div>
+                  <div className="mt-1 text-3xl font-bold tracking-tight font-mono tabular-nums text-slate-900 sm:text-4xl">
+                    {fmtMoney(result.basePeriodicPayment, currencySymbol)}
+                  </div>
                 </div>
-                {extraPrincipal > 0 && (
-                  <p className="text-xs text-emerald-700 font-medium mt-1 font-mono tabular-nums">
-                    Total Outlay w/ Extra Principal: {formatCurrency(result.totalPeriodicOutlay)} per{' '}
-                    {freqMeta.unitLabel.toLowerCase()}
+                {mode === 'amortizing' && extraPrincipalPerPeriod > 0 ? (
+                  <div className="text-right">
+                    <div className="text-xs text-slate-500">With Extra Principal</div>
+                    <div className="mt-1 text-lg font-bold font-mono tabular-nums text-emerald-700">
+                      {fmtMoney(result.effectivePeriodicPayment, currencySymbol)}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-right">
+                    <div className="text-xs text-slate-500">Payoff Duration</div>
+                    <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-slate-900">
+                      {(result.actualPeriods / result.ppy).toFixed(1)} yrs
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-4 border-b border-slate-200 pb-5 sm:grid-cols-3">
+                <div>
+                  <div className="text-xs text-slate-500">Total Interest Paid</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-amber-700">
+                    {fmtMoney(result.totalInterest, currencySymbol)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">Total Repaid</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-slate-900">
+                    {fmtMoney(result.totalRepaid, currencySymbol)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">
+                    {mode === 'amortizing' ? 'Interest Saved' : 'Maturity Redemption'}
+                  </div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-emerald-700">
+                    {mode === 'amortizing'
+                      ? fmtMoney(result.interestSaved, currencySymbol)
+                      : fmtMoney(principal, currencySymbol)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-700">Principal vs. Total Interest Split</span>
+                  <span className="font-mono tabular-nums text-slate-500">
+                    {principalShare.toFixed(1)}% principal · {interestShare.toFixed(1)}% interest
+                  </span>
+                </div>
+                <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    style={{ width: `${principalShare}%` }}
+                    className="bg-slate-900 transition-all duration-200"
+                    title={`Principal: ${principalShare.toFixed(1)}%`}
+                  />
+                  <div
+                    style={{ width: `${interestShare}%` }}
+                    className="bg-amber-500 transition-all duration-200"
+                    title={`Interest: ${interestShare.toFixed(1)}%`}
+                  />
+                </div>
+                {mode === 'amortizing' && result.periodsSaved > 0 && (
+                  <p className="mt-2 text-xs font-medium text-emerald-700">
+                    Extra principal cuts {(result.periodsSaved / result.ppy).toFixed(1)} years (
+                    {result.periodsSaved} payments) off the bond term.
                   </p>
                 )}
               </div>
-              <div className="sm:text-right">
-                <div className="text-xs text-slate-500">Total Amount Repaid</div>
-                <div className="text-xl font-semibold font-mono tabular-nums text-slate-900 mt-0.5">
-                  {formatCurrency(result.totalAmountRepaid)}
-                </div>
-              </div>
-            </div>
 
-            {/* KPI Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-5 border-b border-slate-100">
-              <div>
-                <div className="text-xs text-slate-500">Principal / Face</div>
-                <div className="text-base font-semibold font-mono tabular-nums text-slate-900 mt-0.5">
-                  {formatWholeCurrency(result.totalPrincipalRepaid)}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-slate-500">Total Interest Paid</div>
-                <div className="text-base font-semibold font-mono tabular-nums text-amber-700 mt-0.5">
-                  {formatCurrency(result.totalInterestPaid)}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-slate-500">Interest Saved</div>
-                <div className="text-base font-semibold font-mono tabular-nums text-emerald-700 mt-0.5">
-                  {formatCurrency(result.interestSaved)}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-slate-500">Actual Payoff Time</div>
-                <div className="text-base font-semibold font-mono tabular-nums text-slate-900 mt-0.5">
-                  {payoffYearsFormatted} yrs ({result.actualPeriods})
-                </div>
-              </div>
-            </div>
-
-            {/* Principal vs Interest Split Bar */}
-            <div className="pt-5">
-              <div className="flex items-center justify-between text-xs font-medium text-slate-700 mb-2">
-                <span>Total Repayment Split (Principal vs. Interest)</span>
-                <span className="font-mono tabular-nums text-slate-500">
-                  {principalPct.toFixed(1)}% / {interestPct.toFixed(1)}%
-                </span>
-              </div>
-              <div className="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex">
-                <div
-                  style={{ width: `${principalPct}%` }}
-                  className="bg-emerald-600 h-full transition-all duration-200"
-                  title={`Principal Repaid: ${principalPct.toFixed(1)}%`}
-                />
-                <div
-                  style={{ width: `${interestPct}%` }}
-                  className="bg-amber-600 h-full transition-all duration-200"
-                  title={`Total Interest: ${interestPct.toFixed(1)}%`}
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 text-xs text-slate-600">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block" />
-                  Principal / Face Value ({formatWholeCurrency(result.totalPrincipalRepaid)})
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-amber-600 inline-block" />
-                  Total Interest Cost ({formatCurrency(result.totalInterestPaid)})
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Step-by-Step Trace */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
-            <h2 className="text-base font-semibold text-slate-900 mb-3">
-              Step-by-Step Bond Calculation Trace
-            </h2>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-slate-600">
-                  1. Periodic Interest Rate ({annualRate.toFixed(3)}% ÷ {freqMeta.periodsPerYear})
-                </span>
-                <span className="font-mono tabular-nums font-medium text-slate-900">
-                  {result.periodicRatePct.toFixed(4)}%
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-600">
-                  2. Scheduled Payment Periods ({termYears} yrs × {freqMeta.periodsPerYear})
-                </span>
-                <span className="font-mono tabular-nums font-medium text-slate-900">
-                  {result.scheduledPeriods} periods
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-600">
-                  3. Base {structure === 'amortizing' ? 'Amortized Payment' : 'Coupon'} per Period
-                </span>
-                <span className="font-mono tabular-nums font-medium text-slate-900">
-                  {formatCurrency(result.scheduledPeriodicPayment)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-600">4. Baseline Total Interest (No Extra Principal)</span>
-                <span className="font-mono tabular-nums font-medium text-slate-900">
-                  {formatCurrency(result.baselineTotalInterest)}
-                </span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-slate-100">
-                <span className="text-slate-900 font-semibold">
-                  5. Actual Total Interest ({result.periodsSaved} periods shaved)
-                </span>
-                <span className="font-mono tabular-nums font-bold text-emerald-700">
-                  {formatCurrency(result.totalInterestPaid)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Amortization / Payoff Summary Table */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-semibold text-slate-900">
-                Annual Bond Payoff &amp; Amortization Schedule
-              </h2>
-              <span className="text-xs text-slate-500 font-mono tabular-nums">
-                {result.yearlySchedule.length} Active Years
-              </span>
-            </div>
-            <div className="overflow-x-auto max-h-80 overflow-y-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead className="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
-                  <tr>
-                    <th className="py-2 px-3 font-medium">Year</th>
-                    <th className="py-2 px-3 font-medium text-right">Opening</th>
-                    <th className="py-2 px-3 font-medium text-right">Interest</th>
-                    <th className="py-2 px-3 font-medium text-right">Principal</th>
-                    <th className="py-2 px-3 font-medium text-right">Ending Balance</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
-                  {result.yearlySchedule.map((row) => (
-                    <tr key={row.year} className="hover:bg-slate-50/70">
-                      <td className="py-2 px-3 font-semibold text-slate-900">Yr {row.year}</td>
-                      <td className="py-2 px-3 text-right text-slate-700">
-                        {formatWholeCurrency(row.openingBalance)}
-                      </td>
-                      <td className="py-2 px-3 text-right text-amber-700">
-                        {formatCurrency(row.interestPaid)}
-                      </td>
-                      <td className="py-2 px-3 text-right text-emerald-700">
-                        {formatCurrency(row.principalPaid + row.extraPaid)}
-                      </td>
-                      <td className="py-2 px-3 text-right font-medium text-slate-900">
-                        {formatCurrency(row.endingBalance)}
-                      </td>
+              <div className="mt-5 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-100 text-[11px] font-semibold text-slate-600">
+                    <tr>
+                      <th className="px-3 py-2">Year</th>
+                      <th className="px-3 py-2 text-right">Total Paid</th>
+                      <th className="px-3 py-2 text-right">Principal</th>
+                      <th className="px-3 py-2 text-right">Interest</th>
+                      <th className="px-3 py-2 text-right">End Balance</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                    {result.schedule.map((row) => (
+                      <tr key={row.year}>
+                        <td className="px-3 py-2 font-semibold text-slate-900">Yr {row.year}</td>
+                        <td className="px-3 py-2 text-right">{fmtMoney(row.payment, currencySymbol)}</td>
+                        <td className="px-3 py-2 text-right text-emerald-700">
+                          {fmtMoney(row.principalPaid, currencySymbol)}
+                        </td>
+                        <td className="px-3 py-2 text-right text-amber-700">
+                          {fmtMoney(row.interestPaid, currencySymbol)}
+                        </td>
+                        <td className="px-3 py-2 text-right font-semibold text-slate-900">
+                          {fmtMoney(row.endingBalance, currencySymbol)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Comprehensive 1,300+ Word Search-Driven Guide */}
-      <article className="bg-white border border-slate-200 rounded-xl p-6 sm:p-10 space-y-8 leading-relaxed text-slate-700">
+      <article className="mx-auto max-w-4xl space-y-8 text-slate-700 leading-relaxed">
         <section className="space-y-3">
           <h2 className="text-2xl font-bold text-slate-900">
-            Bond Repayment Calculator Direct Answer &amp; Core Formulas
+            How Does a Bond Repayment Calculator Compute Payments and Total Interest?
           </h2>
           <p className="text-base text-slate-700">
-            A bond repayment calculator determines the periodic installment or coupon payment, lifetime interest cost, and payoff timeline for an amortizing property bond or fixed-income coupon bond. For an amortizing bond, the periodic payment formula is <span className="font-mono text-sm bg-slate-100 px-1.5 py-0.5 rounded">PMT = P × [r(1 + r)^n] / [(1 + r)^n − 1]</span>, where <span className="font-mono text-sm">P</span> is principal, <span className="font-mono text-sm">r</span> is periodic interest rate, and <span className="font-mono text-sm">n</span> is total payment periods. For a bullet coupon bond, each coupon equals <span className="font-mono text-sm bg-slate-100 px-1.5 py-0.5 rounded">Coupon = Face Value × (Annual Coupon Rate / Frequency)</span>.
+            A bond repayment calculator computes fixed periodic payments for an amortizing loan or
+            property bond using the standard annuity formula, multiplying principal by the periodic
+            interest rate and dividing by one minus the discounted term factor. It also supports
+            coupon bond schedules—where periodic payments cover interest only and principal is
+            repaid in full at maturity—and quantifies interest saved from extra principal.
+          </p>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-800 sm:text-sm">
+            Amortizing Payment = P × [r(1 + r)ⁿ] / [(1 + r)ⁿ − 1] | Coupon Payment = Face Value × (Annual
+            Rate / Payments per Year)
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            How Bond Amortization & Coupon Schedules Work Step by Step
+          </h2>
+          <p>
+            Depending on region and financial context, the term "bond" refers either to an
+            amortizing home/property bond (common in South Africa, Europe, and commercial real
+            estate lending) or a fixed-income bullet/coupon bond issued by corporations and
+            treasuries. Our <strong>bond repayment calculator</strong> handles both structures
+            transparently.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 1: Convert Annual Interest Rate & Term into Periodic Units
+          </h3>
+          <p>
+            Payment frequency dictates the compounding divisor: Monthly divides the annual rate by
+            12 and multiplies years by 12; Quarterly uses 4 periods per year; Semi-Annual uses 2;
+            and Annual uses 1. For example, a 7.25% annual interest rate on a 20-year monthly bond
+            has a periodic rate of 0.60417% across 240 total installments.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 2: Split Each Installment Between Interest and Principal Reduction
+          </h3>
+          <p>
+            In an amortizing bond, each installment stays constant while its internal composition
+            shifts every period. In Month 1, interest is charged on 100% of the initial principal,
+            so interest consumes most of the payment and only a small portion reduces principal. As
+            balance declines, interest shrinks and principal amortization accelerates. In a coupon
+            bond, by contrast, each periodic payout equals Face Value × Periodic Rate, and principal
+            remains untouched until maturity.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 3: Apply Extra Principal to Shorten Term and Cut Compounding Interest
+          </h3>
+          <p>
+            Every dollar or rand added as voluntary extra principal lowers the remaining balance
+            immediately, stripping out all future interest that dollar would have generated over the
+            rest of the bond term. Even a modest 10% addition to your monthly installment frequently
+            shaves three to five years off a 20-year bond.
           </p>
         </section>
 
         <section className="space-y-4">
           <h2 className="text-xl font-bold text-slate-900">
-            How Bond Repayment Calculations Work Step by Step
+            Three Worked Bond Repayment Examples with Exact Numbers
           </h2>
-          <p>
-            The term &ldquo;bond repayment&rdquo; is used across two distinct financial contexts worldwide: residential mortgage bonds (often called home bonds or property bonds in South Africa, the UK, and Commonwealth markets) and fixed-income debt securities (corporate, treasury, and municipal bonds). Both structures rely on time-value-of-money compounding, but they distribute principal differently over the life of the contract.
-          </p>
 
-          <h3 className="text-lg font-semibold text-slate-900 pt-1">
-            Step 1: Convert Annual Rate and Term to Periodic Units
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 1: Standard 20-Year Monthly Bond ($350,000 at 7.25%)
           </h3>
           <p>
-            Before computing any payment, the calculator aligns your interest rate and term to the chosen payment frequency. If a bond carries an 8.50% annual rate with monthly repayments over 20 years, the periodic rate becomes 0.7083% per month (0.085 ÷ 12), and the total period count becomes 240 months (20 × 12). If a corporate bond pays semi-annually at a 5.75% coupon over 10 years, the periodic rate is 2.875% per half-year across 20 coupon periods.
+            With P = $350,000, r = 0.0725 / 12 = 0.00604167, and n = 240 months, the annuity formula
+            yields a required monthly payment of $2,766.32. Over 20 years, total payments equal
+            $2,766.32 × 240 = $663,915.79, meaning total interest costs $313,915.79—nearly 90% of
+            the original borrowed principal. In Year 1 alone, roughly $25,088 goes toward interest
+            and only $8,108 pays down principal.
           </p>
 
-          <h3 className="text-lg font-semibold text-slate-900 pt-1">
-            Step 2: Calculate Scheduled Principal vs. Interest Allocation
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 2: Accelerated Bond with $300/Month Extra Principal ($350,000 at 7.25%)
           </h3>
           <p>
-            In an amortizing bond, every scheduled installment remains identical across the term, yet its internal composition shifts continuously. During Period 1, interest is charged against 100% of the starting balance, leaving a relatively small portion for principal reduction. Each month, as the unpaid balance shrinks, the interest slice drops slightly and a larger share of the same fixed payment retires principal—creating the classic amortization curve. By contrast, in a bullet coupon bond, 100% of each interim payment is interest, and the entire face value is redeemed in a single lump sum on the maturity date.
+            Keeping the exact same $350,000 loan at 7.25% but paying $3,066.32/month ($2,766.32
+            scheduled + $300 extra) accelerates principal payoff dramatically. The bond clears
+            completely in 15.8 years (189 months) instead of 20 years—saving 4.2 years of payments
+            and eliminating $75,180.57 in lifetime interest expense.
           </p>
 
-          <h3 className="text-lg font-semibold text-slate-900 pt-1">
-            Step 3: Apply Extra Principal Prepayments to Compress Payoff
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 3: Semi-Annual Fixed-Income Coupon Bond ($100,000 Face, 5.5%, 10 Years)
           </h3>
           <p>
-            When you add an optional extra principal payment, every extra dollar reduces the remaining principal immediately rather than paying future interest. Because the next period&apos;s interest charge is multiplied by a smaller balance, prepayments create a compounding savings snowball. Even modest recurring prepayments on long-term amortizing bonds eliminate years of trailing installments and cut total interest dramatically.
+            In Coupon Bond mode, a $100,000 par bond paying 5.5% semi-annually distributes 2.75% of
+            face value every six months—$2,750.00 per period ($5,500.00 per year). Across 20
+            semi-annual periods over 10 years, cumulative coupon payments total $55,000.00, plus
+            the $100,000.00 principal redemption at Year 10, for $155,000.00 total cash flow.
           </p>
         </section>
 
         <section className="space-y-4">
           <h2 className="text-xl font-bold text-slate-900">
-            Three Real-World Bond Repayment Examples with Exact Numbers
+            Bond Payment Frequency & Extra Principal Sensitivity Table
           </h2>
           <p>
-            Testing real numbers across different bond structures shows how payment frequency, coupon rate, and extra principal contributions reshape total borrowing or issuance cost.
+            The reference table below benchmarks a $350,000 amortizing bond at 7.25% across a 20-year
+            term, illustrating how extra monthly principal payments compress total interest and
+            payoff duration.
           </p>
-
-          <h3 className="text-lg font-semibold text-slate-900">
-            Example 1: Standard 20-Year Property Bond ($250,000 at 8.50% Monthly)
-          </h3>
-          <p>
-            A buyer finances a $250,000 residential property bond over 20 years (240 months) at an 8.50% annual interest rate with zero extra payments. Dividing 8.50% by 12 gives a monthly rate of 0.00708333. Plugging these figures into the standard amortization formula produces a fixed monthly bond repayment of $2,169.56. Over the full 20-year term, total payments equal $520,694.14, consisting of $250,000.00 in principal and $270,694.14 in cumulative interest—meaning interest exceeds the original bond face value by $20,694.14.
-          </p>
-
-          <h3 className="text-lg font-semibold text-slate-900">
-            Example 2: Accelerated Property Bond with $350 Extra Monthly Principal
-          </h3>
-          <p>
-            Keeping the exact same $250,000 principal, 8.50% rate, and 20-year schedule, suppose the borrower adds $350 per month toward principal, raising total monthly cash outflow to $2,519.56. That extra $350 accelerates balance decay immediately: in Year 1 alone, ending balance drops to $240,663.65 instead of $245,031.26. The bond is paid off completely in roughly 14.3 years (172 months) instead of 20 years, cutting 68 monthly payments and reducing total interest paid from $270,694.14 to $180,295.07—a direct savings of $90,399.07.
-          </p>
-
-          <h3 className="text-lg font-semibold text-slate-900">
-            Example 3: 10-Year Semi-Annual Corporate Coupon Bond ($100,000 at 5.75%)
-          </h3>
-          <p>
-            Switch the structure to Bullet / Coupon Bond for a $100,000 corporate bond paying a 5.75% annual coupon semi-annually over 10 years. The periodic rate is 2.875% per half-year across 20 periods. Every six months, the issuer pays $2,875.00 in coupon interest ($100,000 × 2.875%). Across 10 years, cumulative coupon interest totals $57,500.00, and on the final maturity date the issuer repays the $100,000.00 face value, bringing total repayment to $157,500.00.
-          </p>
-        </section>
-
-        <section className="space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">
-            Bond Repayment Comparison Table: Impact of Rate, Term &amp; Extra Principal
-          </h2>
-          <p>
-            The benchmark matrix below uses a $250,000 amortizing bond with monthly payments to illustrate how interest rate, term length, and extra principal change periodic cost and lifetime interest.
-          </p>
-          <div className="overflow-x-auto border border-slate-200 rounded-lg">
-            <table className="w-full text-left border-collapse text-xs sm:text-sm">
-              <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="bg-slate-100 text-xs font-semibold text-slate-700">
                 <tr>
-                  <th className="py-2.5 px-3 font-semibold">Scenario ($250k Principal)</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">Rate</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">Term</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">Monthly Payment</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">Total Interest</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">Total Repaid</th>
+                  <th className="px-4 py-3">Scenario ($350k @ 7.25%, 20 Yr)</th>
+                  <th className="px-4 py-3 text-right">Monthly Outflow</th>
+                  <th className="px-4 py-3 text-right">Payoff Time</th>
+                  <th className="px-4 py-3 text-right">Total Interest</th>
+                  <th className="px-4 py-3 text-right">Interest Saved</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-mono tabular-nums text-slate-700">
+              <tbody className="divide-y divide-slate-200 bg-white font-mono tabular-nums text-xs sm:text-sm">
                 <tr>
-                  <td className="py-2 px-3 font-sans font-medium text-slate-900">Baseline 20-Yr Bond</td>
-                  <td className="py-2 px-3 text-right">8.50%</td>
-                  <td className="py-2 px-3 text-right">20 yrs</td>
-                  <td className="py-2 px-3 text-right">$2,169.56</td>
-                  <td className="py-2 px-3 text-right">$270,694.14</td>
-                  <td className="py-2 px-3 text-right">$520,694.14</td>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">Standard Schedule</td>
+                  <td className="px-4 py-3 text-right">$2,766.32</td>
+                  <td className="px-4 py-3 text-right">20.0 yrs</td>
+                  <td className="px-4 py-3 text-right">$313,915.79</td>
+                  <td className="px-4 py-3 text-right">$0.00</td>
                 </tr>
                 <tr>
-                  <td className="py-2 px-3 font-sans font-medium text-slate-900">+$350 Extra / Month</td>
-                  <td className="py-2 px-3 text-right">8.50%</td>
-                  <td className="py-2 px-3 text-right">14.3 yrs</td>
-                  <td className="py-2 px-3 text-right">$2,519.56</td>
-                  <td className="py-2 px-3 text-right">$180,295.07</td>
-                  <td className="py-2 px-3 text-right">$430,295.07</td>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">+$150/mo Extra Principal</td>
+                  <td className="px-4 py-3 text-right">$2,916.32</td>
+                  <td className="px-4 py-3 text-right">17.6 yrs</td>
+                  <td className="px-4 py-3 text-right">$271,593.12</td>
+                  <td className="px-4 py-3 text-right text-emerald-700">$42,322.67</td>
                 </tr>
                 <tr>
-                  <td className="py-2 px-3 font-sans font-medium text-slate-900">Shorter 15-Yr Term</td>
-                  <td className="py-2 px-3 text-right">8.50%</td>
-                  <td className="py-2 px-3 text-right">15 yrs</td>
-                  <td className="py-2 px-3 text-right">$2,461.85</td>
-                  <td className="py-2 px-3 text-right">$193,132.78</td>
-                  <td className="py-2 px-3 text-right">$443,132.78</td>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">+$300/mo Extra Principal</td>
+                  <td className="px-4 py-3 text-right">$3,066.32</td>
+                  <td className="px-4 py-3 text-right">15.8 yrs</td>
+                  <td className="px-4 py-3 text-right">$238,735.22</td>
+                  <td className="px-4 py-3 text-right text-emerald-700">$75,180.57</td>
                 </tr>
                 <tr>
-                  <td className="py-2 px-3 font-sans font-medium text-slate-900">Lower Rate (6.50%)</td>
-                  <td className="py-2 px-3 text-right">6.50%</td>
-                  <td className="py-2 px-3 text-right">20 yrs</td>
-                  <td className="py-2 px-3 text-right">$1,863.93</td>
-                  <td className="py-2 px-3 text-right">$197,343.92</td>
-                  <td className="py-2 px-3 text-right">$447,343.92</td>
-                </tr>
-                <tr>
-                  <td className="py-2 px-3 font-sans font-medium text-slate-900">Extended 30-Yr Term</td>
-                  <td className="py-2 px-3 text-right">8.50%</td>
-                  <td className="py-2 px-3 text-right">30 yrs</td>
-                  <td className="py-2 px-3 text-right">$1,922.28</td>
-                  <td className="py-2 px-3 text-right">$442,022.40</td>
-                  <td className="py-2 px-3 text-right">$692,022.40</td>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">+$600/mo Extra Principal</td>
+                  <td className="px-4 py-3 text-right">$3,366.32</td>
+                  <td className="px-4 py-3 text-right">13.1 yrs</td>
+                  <td className="px-4 py-3 text-right">$190,694.45</td>
+                  <td className="px-4 py-3 text-right text-emerald-700">$123,221.34</td>
                 </tr>
               </tbody>
             </table>
@@ -841,92 +703,141 @@ export default function BondRepaymentCalculator() {
 
         <section className="space-y-4">
           <h2 className="text-xl font-bold text-slate-900">
-            Common Bond Repayment Mistakes &amp; Optimization Strategies
+            Common Bond Calculation Mistakes & Prepayment Rules
           </h2>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Confirm Extra Payments Apply Directly to Principal
+          </h3>
           <p>
-            Whether you are managing a long-term property bond or modeling debt service on a commercial note, avoiding structural misunderstandings protects your cash flow:
+            When paying extra into an amortizing property bond, verify with your lender that surplus
+            funds reduce principal immediately rather than sitting in a suspense account awaiting the
+            next scheduled due date. In access-bond or offset structures, daily interest drops the
+            very day your extra cash lands.
           </p>
-          <ul className="list-disc pl-5 space-y-2">
-            <li>
-              <strong>Ignoring Prepayment or Call Penalties:</strong> Many commercial and corporate bonds carry non-callable periods or yield-maintenance penalties, and some residential bonds require 90-day written notice before early settlement. Always verify whether extra principal payments are penalty-free in your bond deed.
-            </li>
-            <li>
-              <strong>Confusing Nominal Coupon Rate with Yield to Maturity (YTM):</strong> When buying a bond on the secondary market above or below par value, your actual return (YTM) differs from the stated coupon rate. This calculator computes scheduled issuer cash flows based on face/principal value and contractual interest rate.
-            </li>
-            <li>
-              <strong>Extending Terms Solely for Lower Monthly Outflow:</strong> Stretching a $250,000 bond at 8.50% from 20 years to 30 years lowers the monthly payment by $247.28, yet adds $171,328.26 in extra lifetime interest. Keeping the shorter term or making voluntary extra principal payments during high-cash-flow months preserves equity far more efficiently.
-            </li>
-            <li>
-              <strong>Forgetting Escrow, Service Fees, or Insurance Costs:</strong> Lenders frequently bundle monthly administration fees, property taxes, or homeowner insurance alongside the core bond installment. Add those non-interest charges separately when planning household budgets.
-            </li>
-          </ul>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Check Early Settlement Notice Clauses & Penalties
+          </h3>
+          <p>
+            Some property bonds—particularly in South Africa (the 90-day notice rule) or fixed-rate
+            commercial bonds—charge an early termination fee if you close the bond entirely before
+            maturity without giving prior written notice. Making regular extra monthly payments up to
+            your lender's annual allowance usually avoids prepayment penalties while still capturing
+            compound interest savings.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Account for Initiation, Admin, and Insurance Fees Separately
+          </h3>
+          <p>
+            This bond repayment calculator models pure principal and interest amortization. Real
+            monthly bank debit orders often bundle monthly service administration fees, homeowner's
+            building insurance, or bond life cover—typically adding $25–$120 (or R70–R1,200) on top
+            of the core bond installment.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Run a Rate-Shock Stress Test and Refinancing Break-Even Check
+          </h3>
+          <p>
+            For variable-rate or prime-linked property bonds, always test your household budget
+            against a +1.50% to +2.00% interest rate increase before signing loan papers. If
+            central bank policy rates later decline and a competing lender offers a 0.75% lower
+            concession rate, compare the monthly repayment savings calculated here against bond
+            cancellation, valuation, and re-registration legal fees. Dividing total switching costs
+            by monthly payment savings tells you the exact break-even month; refinancing makes
+            financial sense only when you plan to hold the property well past that break-even point.
+          </p>
         </section>
 
-        <section className="space-y-5">
+        <section className="space-y-5 border-t border-slate-200 pt-8">
           <h2 className="text-xl font-bold text-slate-900">
-            Frequently Asked Questions About Bond Repayments
+            Frequently Asked Questions About the Bond Repayment Calculator
           </h2>
 
           <div>
             <h3 className="text-base font-semibold text-slate-900">
-              1. How do I calculate monthly bond repayments manually?
+              1. How much income do I need to qualify for a property bond?
             </h3>
-            <p className="mt-1 text-sm sm:text-base">
-              To calculate an amortizing monthly bond repayment manually, divide the annual interest rate by 12 to obtain the monthly rate r, multiply the term in years by 12 to get n months, and apply PMT = P × [r(1 + r)^n] / [(1 + r)^n − 1]. For example, $250,000 at 8.5% over 20 years yields $2,169.56 per month.
+            <p className="mt-1 text-sm">
+              Most banks limit your monthly bond repayment to no more than 28%–30% of gross monthly
+              household income, provided total monthly debt obligations stay under 36%–40%. For a
+              monthly repayment of $2,766, lenders typically look for gross household income around
+              $9,200 to $9,900 per month alongside clean credit history.
             </p>
           </div>
 
           <div>
             <h3 className="text-base font-semibold text-slate-900">
-              2. What is the difference between an amortizing bond and a bullet bond?
+              2. How much difference does paying an extra 10% every month make on a 20-year bond?
             </h3>
-            <p className="mt-1 text-sm sm:text-base">
-              An amortizing bond repays both principal and interest in every scheduled installment until the balance hits zero at maturity. A bullet (coupon-only) bond pays only interest at each coupon date and requires the entire face value to be repaid in one lump sum on the final maturity date.
+            <p className="mt-1 text-sm">
+              Adding 10% extra principal each month on a 20-year bond at 7%–11% interest typically
+              shortens the repayment period by 3.5 to 4.5 years and cuts total lifetime interest by
+              20%–26%. Because extra principal attacks the balance when compounding power is highest,
+              early overpayments yield the largest savings.
             </p>
           </div>
 
           <div>
             <h3 className="text-base font-semibold text-slate-900">
-              3. How much does paying extra principal save on a bond?
+              3. What is the difference between an amortizing bond and a coupon bond?
             </h3>
-            <p className="mt-1 text-sm sm:text-base">
-              Extra principal reduces your unpaid balance immediately, eliminating all future compound interest that would have accrued on those dollars. On a $250,000 20-year bond at 8.5%, adding just $350 per month cuts total interest by $90,399 and finishes repayment 5.7 years ahead of schedule.
+            <p className="mt-1 text-sm">
+              An amortizing bond (such as a home mortgage bond) requires equal periodic payments that
+              gradually pay off both interest and principal so the balance reaches zero at maturity.
+              A coupon bond (such as a corporate or government bond) pays fixed interest coupons
+              each period and returns 100% of the face principal in a lump sum at maturity.
             </p>
           </div>
 
           <div>
             <h3 className="text-base font-semibold text-slate-900">
-              4. Does payment frequency affect total bond interest paid?
+              4. Does changing payment frequency from monthly to quarterly save interest?
             </h3>
-            <p className="mt-1 text-sm sm:text-base">
-              Yes. More frequent repayments reduce the principal balance slightly earlier throughout each year, lowering average daily or periodic interest accrual. Moving from annual to quarterly or monthly repayments trims cumulative interest over multi-decade terms, especially at higher interest rates.
+            <p className="mt-1 text-sm">
+              Paying less frequently (quarterly or annually) slightly increases total interest because
+              the principal balance remains higher for longer between payments. Conversely, paying
+              more frequently—or splitting a monthly payment into true bi-weekly half-payments (26
+              half-payments, equal to 13 full monthly payments per year)—accelerates principal
+              reduction and trims years off the term.
             </p>
           </div>
 
           <div>
             <h3 className="text-base font-semibold text-slate-900">
-              5. Why is mostly interest paid during the first years of a bond?
+              5. Should I choose a 20-year or 30-year bond term?
             </h3>
-            <p className="mt-1 text-sm sm:text-base">
-              Because periodic interest is always computed on the current remaining principal, the interest charge is highest in Year 1 when the balance is largest. As principal gradually declines over the schedule, less of each fixed payment is absorbed by interest and progressively more goes toward retiring principal.
+            <p className="mt-1 text-sm">
+              A 30-year term lowers your mandatory monthly repayment by roughly 14%–18%, improving
+              cash-flow flexibility and affordability ratios, but increases lifetime interest paid by
+              50%–65% if you never pay extra. Many disciplined borrowers take a 30-year bond for the
+              lower contractual obligation while voluntarily paying at the 20-year pace.
             </p>
           </div>
 
           <div>
             <h3 className="text-base font-semibold text-slate-900">
-              6. Can a bond repayment calculator work in any currency?
+              6. How does an interest rate hike of 1% affect my monthly bond repayment?
             </h3>
-            <p className="mt-1 text-sm sm:text-base">
-              Yes. Amortization and coupon formulas are completely currency-agnostic. Although figures are formatted with a dollar symbol for display consistency, entering your bond face value in ZAR, GBP, EUR, or AUD with the exact contractual rate and term produces identical mathematical payment ratios and payoff schedules.
+            <p className="mt-1 text-sm">
+              On a $350,000, 20-year bond, raising the interest rate by 1.00 percentage point (for
+              example from 7.25% to 8.25%) increases the monthly repayment from $2,766.32 to
+              $2,982.23—an extra $215.91 per month or $51,818 in cumulative interest over the full
+              term. Testing rate shocks helps build a safe budget buffer.
             </p>
           </div>
 
           <div>
             <h3 className="text-base font-semibold text-slate-900">
-              7. When should I refinance an existing property bond?
+              7. Can I use this bond repayment calculator for South African, UK, or US loans?
             </h3>
-            <p className="mt-1 text-sm sm:text-base">
-              Refinancing or switching bond providers typically makes financial sense when prevailing rates drop by at least 0.75% to 1.00% below your current rate and your cumulative interest savings exceed legal registration, valuation, and cancellation fees before you sell or pay off the bond.
+            <p className="mt-1 text-sm">
+              Yes. You can switch between $, R, £, and € symbols and adjust term, rate, frequency,
+              and extra payments to model South African home bonds, US fixed-rate mortgages, UK
+              repayment loans, or semi-annual corporate and Treasury coupon schedules with identical
+              mathematical precision.
             </p>
           </div>
         </section>

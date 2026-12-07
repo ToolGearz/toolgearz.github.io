@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState, useMemo } from 'react';
+
+type TaxModelMode = 'tiered' | 'flat';
 
 interface TaxTier {
   id: string;
@@ -7,47 +9,39 @@ interface TaxTier {
   rate: number;
 }
 
-interface RegionPreset {
+interface TransferPreset {
   id: string;
-  name: string;
-  currency: string;
-  mode: 'tiered' | 'flat';
+  label: string;
+  summary: string;
+  purchasePrice: number;
+  isFirstTimeBuyer: boolean;
+  maxRebate: number;
+  mode: TaxModelMode;
   flatRate: number;
-  defaultPrice: number;
-  defaultFthb: boolean;
-  fthbMaxRebate: number;
+  downPaymentPercent: number;
+  currencySymbol: string;
   tiers: TaxTier[];
-  note: string;
 }
 
-const REGION_PRESETS: RegionPreset[] = [
-  {
-    id: 'ontario-fthb',
-    name: 'First-Time Buyer (Ontario)',
-    currency: '$',
-    mode: 'tiered',
-    flatRate: 1.5,
-    defaultPrice: 650000,
-    defaultFthb: true,
-    fthbMaxRebate: 4000,
-    tiers: [
-      { id: 't1', label: 'First $55,000', upTo: 55000, rate: 0.5 },
-      { id: 't2', label: '$55,001 – $250,000', upTo: 250000, rate: 1.0 },
-      { id: 't3', label: '$250,001 – $400,000', upTo: 400000, rate: 1.5 },
-      { id: 't4', label: '$400,001 – $2,000,000', upTo: 2000000, rate: 2.0 },
-      { id: 't5', label: 'Over $2,000,000', upTo: null, rate: 2.5 },
-    ],
-    note: 'Ontario provincial marginal land transfer tax tiers with up to a $4,000 First-Time Homebuyer rebate.',
-  },
+interface TierSlice {
+  label: string;
+  sliceAmount: number;
+  rate: number;
+  taxAmount: number;
+}
+
+const PRESETS: TransferPreset[] = [
   {
     id: 'ontario-std',
-    name: 'Standard Transfer (Ontario)',
-    currency: '$',
+    label: 'Ontario Standard ($750k)',
+    summary: 'Marginal brackets 0.5% to 2.0%, standard buyer',
+    purchasePrice: 750000,
+    isFirstTimeBuyer: false,
+    maxRebate: 4000,
     mode: 'tiered',
     flatRate: 1.5,
-    defaultPrice: 650000,
-    defaultFthb: false,
-    fthbMaxRebate: 4000,
+    downPaymentPercent: 20,
+    currencySymbol: '$',
     tiers: [
       { id: 't1', label: 'First $55,000', upTo: 55000, rate: 0.5 },
       { id: 't2', label: '$55,001 – $250,000', upTo: 250000, rate: 1.0 },
@@ -55,684 +49,834 @@ const REGION_PRESETS: RegionPreset[] = [
       { id: 't4', label: '$400,001 – $2,000,000', upTo: 2000000, rate: 2.0 },
       { id: 't5', label: 'Over $2,000,000', upTo: null, rate: 2.5 },
     ],
-    note: 'Standard repeat-buyer Ontario provincial land transfer tax calculation with zero buyer rebate.',
   },
   {
-    id: 'toronto',
-    name: 'Toronto (Prov. + Municipal)',
-    currency: '$',
+    id: 'ontario-ftb',
+    label: 'First-Time Buyer ($520k)',
+    summary: 'Ontario brackets with $4,000 first-time buyer rebate applied',
+    purchasePrice: 520000,
+    isFirstTimeBuyer: true,
+    maxRebate: 4000,
     mode: 'tiered',
-    flatRate: 3.0,
-    defaultPrice: 850000,
-    defaultFthb: false,
-    fthbMaxRebate: 8475,
+    flatRate: 1.5,
+    downPaymentPercent: 10,
+    currencySymbol: '$',
     tiers: [
-      { id: 't1', label: 'First $55,000 (Combined)', upTo: 55000, rate: 1.0 },
-      { id: 't2', label: '$55,001 – $250,000 (Combined)', upTo: 250000, rate: 2.0 },
-      { id: 't3', label: '$250,001 – $400,000 (Combined)', upTo: 400000, rate: 3.0 },
-      { id: 't4', label: '$400,001 – $2,000,000 (Combined)', upTo: 2000000, rate: 4.0 },
-      { id: 't5', label: 'Over $2,000,000 (Combined)', upTo: null, rate: 5.0 },
+      { id: 't1', label: 'First $55,000', upTo: 55000, rate: 0.5 },
+      { id: 't2', label: '$55,001 – $250,000', upTo: 250000, rate: 1.0 },
+      { id: 't3', label: '$250,001 – $400,000', upTo: 400000, rate: 1.5 },
+      { id: 't4', label: '$400,001 – $2,000,000', upTo: 2000000, rate: 2.0 },
+      { id: 't5', label: 'Over $2,000,000', upTo: null, rate: 2.5 },
     ],
-    note: 'Combines Ontario provincial and Toronto municipal residential LTT brackets ($8,475 max FTHB rebate).',
   },
   {
-    id: 'bc',
-    name: 'BC Property Transfer Tax',
-    currency: '$',
+    id: 'bc-ptt',
+    label: 'BC Property Transfer ($900k)',
+    summary: 'British Columbia tiered PTT (1%, 2%, 3%)',
+    purchasePrice: 900000,
+    isFirstTimeBuyer: false,
+    maxRebate: 8000,
     mode: 'tiered',
     flatRate: 2.0,
-    defaultPrice: 750000,
-    defaultFthb: false,
-    fthbMaxRebate: 8000,
+    downPaymentPercent: 20,
+    currencySymbol: '$',
     tiers: [
       { id: 't1', label: 'First $200,000', upTo: 200000, rate: 1.0 },
       { id: 't2', label: '$200,001 – $2,000,000', upTo: 2000000, rate: 2.0 },
       { id: 't3', label: '$2,000,001 – $3,000,000', upTo: 3000000, rate: 3.0 },
       { id: 't4', label: 'Over $3,000,000', upTo: null, rate: 5.0 },
     ],
-    note: 'British Columbia Property Transfer Tax brackets (1% / 2% / 3% / 5% above $3M) with customizable FTHB exemption.',
+  },
+  {
+    id: 'flat-rate',
+    label: 'Flat 1.5% Transfer Tax',
+    summary: 'Single flat transfer tax rate on $600k purchase',
+    purchasePrice: 600000,
+    isFirstTimeBuyer: false,
+    maxRebate: 2500,
+    mode: 'flat',
+    flatRate: 1.5,
+    downPaymentPercent: 15,
+    currencySymbol: '$',
+    tiers: PRESETS_BASE_TIERS(),
   },
 ];
 
-const QUICK_PRICES = [350000, 550000, 750000, 1100000, 2250000];
+function PRESETS_BASE_TIERS(): TaxTier[] {
+  return [
+    { id: 't1', label: 'First $55,000', upTo: 55000, rate: 0.5 },
+    { id: 't2', label: '$55,001 – $250,000', upTo: 250000, rate: 1.0 },
+    { id: 't3', label: '$250,001 – $400,000', upTo: 400000, rate: 1.5 },
+    { id: 't4', label: '$400,001 – $2,000,000', upTo: 2000000, rate: 2.0 },
+    { id: 't5', label: 'Over $2,000,000', upTo: null, rate: 2.5 },
+  ];
+}
+
+function fmtMoney(val: number, symbol: string): string {
+  const safe = Number.isFinite(val) ? val : 0;
+  return `${symbol}${safe.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
 export default function LandTransferTaxCalculator() {
-  const [presetId, setPresetId] = useState<string>('ontario-fthb');
-  const [purchasePrice, setPurchasePrice] = useState<number>(650000);
-  const [isFirstTimeBuyer, setIsFirstTimeBuyer] = useState<boolean>(true);
-  const [calcMode, setCalcMode] = useState<'tiered' | 'flat'>('tiered');
-  const [flatRatePct, setFlatRatePct] = useState<number>(1.5);
-  const [fthbMaxRebate, setFthbMaxRebate] = useState<number>(4000);
-  const [currency, setCurrency] = useState<string>('$');
-  const [tiers, setTiers] = useState<TaxTier[]>(REGION_PRESETS[0].tiers);
-  const [copied, setCopied] = useState<boolean>(false);
+  const [activePreset, setActivePreset] = useState<string>('ontario-std');
+  const [purchasePrice, setPurchasePrice] = useState<number>(750000);
+  const [isFirstTimeBuyer, setIsFirstTimeBuyer] = useState<boolean>(false);
+  const [maxRebate, setMaxRebate] = useState<number>(4000);
+  const [mode, setMode] = useState<TaxModelMode>('tiered');
+  const [flatRate, setFlatRate] = useState<number>(1.5);
+  const [downPaymentPercent, setDownPaymentPercent] = useState<number>(20);
+  const [legalAndClosingFees, setLegalAndClosingFees] = useState<number>(2500);
+  const [currencySymbol, setCurrencySymbol] = useState<string>('$');
+  const [tiers, setTiers] = useState<TaxTier[]>(PRESETS[0].tiers);
 
-  const activePreset = useMemo(
-    () => REGION_PRESETS.find((p) => p.id === presetId) ?? REGION_PRESETS[0],
-    [presetId]
-  );
-
-  const applyPreset = (id: string) => {
-    const found = REGION_PRESETS.find((p) => p.id === id);
-    if (!found) return;
-    setPresetId(found.id);
-    setCurrency(found.currency);
-    setCalcMode(found.mode);
-    setFlatRatePct(found.flatRate);
-    setPurchasePrice(found.defaultPrice);
-    setIsFirstTimeBuyer(found.defaultFthb);
-    setFthbMaxRebate(found.fthbMaxRebate);
-    setTiers(found.tiers.map((t) => ({ ...t })));
+  const applyPreset = (preset: TransferPreset) => {
+    setActivePreset(preset.id);
+    setPurchasePrice(preset.purchasePrice);
+    setIsFirstTimeBuyer(preset.isFirstTimeBuyer);
+    setMaxRebate(preset.maxRebate);
+    setMode(preset.mode);
+    setFlatRate(preset.flatRate);
+    setDownPaymentPercent(preset.downPaymentPercent);
+    setCurrencySymbol(preset.currencySymbol);
+    setTiers(preset.tiers.map((t) => ({ ...t })));
   };
 
-  const handleReset = () => {
-    applyPreset('ontario-fthb');
-    setCopied(false);
-  };
-
-  const updateTier = (index: number, field: 'upTo' | 'rate', value: string) => {
-    setPresetId('custom');
+  const handleTierChange = (idx: number, field: 'upTo' | 'rate', raw: string) => {
+    setActivePreset('custom');
     setTiers((prev) =>
-      prev.map((t, idx) => {
-        if (idx !== index) return t;
-        if (field === 'upTo') {
-          if (t.upTo === null) return t;
-          return { ...t, upTo: Math.max(0, Number(value) || 0) };
+      prev.map((t, i) => {
+        if (i !== idx) return t;
+        if (field === 'rate') {
+          return { ...t, rate: Math.max(0, Math.min(25, Number(raw) || 0)) };
         }
-        return { ...t, rate: Math.min(100, Math.max(0, Number(value) || 0)) };
+        return { ...t, upTo: raw.trim() === '' ? null : Math.max(0, Number(raw) || 0) };
       })
     );
   };
 
   const result = useMemo(() => {
-    const safePrice = Math.max(0, Number.isFinite(purchasePrice) ? purchasePrice : 0);
+    const price = Math.max(0, purchasePrice);
+    const tierSlices: TierSlice[] = [];
+    let grossTax = 0;
 
-    if (calcMode === 'flat') {
-      const safeRate = Math.min(100, Math.max(0, Number.isFinite(flatRatePct) ? flatRatePct : 0));
-      const grossTax = safePrice * (safeRate / 100);
-      const rebate = isFirstTimeBuyer ? Math.min(grossTax, Math.max(0, fthbMaxRebate)) : 0;
-      const netTax = Math.max(0, grossTax - rebate);
-      const effectiveRate = safePrice > 0 ? (netTax / safePrice) * 100 : 0;
-      const netSharePct = grossTax > 0 ? (netTax / grossTax) * 100 : 100;
-      const rebateSharePct = grossTax > 0 ? (rebate / grossTax) * 100 : 0;
-
-      return {
-        safePrice,
-        grossTax,
-        rebate,
-        netTax,
-        effectiveRate,
-        topMarginalRate: safeRate,
-        netSharePct,
-        rebateSharePct,
-        breakdown: [
-          {
-            id: 'flat',
-            label: `Flat Transfer Rate (${safeRate}%)`,
-            taxablePortion: safePrice,
-            rate: safeRate,
-            taxAmount: grossTax,
-          },
-        ],
-      };
+    if (mode === 'flat') {
+      const rate = Math.max(0, flatRate);
+      grossTax = price * (rate / 100);
+      tierSlices.push({
+        label: 'Flat Transfer Rate',
+        sliceAmount: price,
+        rate,
+        taxAmount: grossTax,
+      });
+    } else {
+      let prevCap = 0;
+      for (const tier of tiers) {
+        const cap = tier.upTo === null ? Infinity : Math.max(prevCap, tier.upTo);
+        const sliceAmount = Math.max(0, Math.min(price, cap) - prevCap);
+        const taxAmount = sliceAmount * (tier.rate / 100);
+        grossTax += taxAmount;
+        tierSlices.push({
+          label: tier.label,
+          sliceAmount,
+          rate: tier.rate,
+          taxAmount,
+        });
+        if (tier.upTo !== null) {
+          prevCap = cap;
+        }
+      }
     }
 
-    let prevCeiling = 0;
-    let grossTax = 0;
-    let topMarginalRate = tiers[0]?.rate ?? 0;
+    const rebateApplied = isFirstTimeBuyer ? Math.min(grossTax, Math.max(0, maxRebate)) : 0;
+    const netTransferTax = Math.max(0, grossTax - rebateApplied);
+    const effectiveRate = price > 0 ? (netTransferTax / price) * 100 : 0;
 
-    const breakdown = tiers.map((tier) => {
-      const ceiling = tier.upTo === null ? Infinity : Math.max(prevCeiling, tier.upTo);
-      const taxablePortion =
-        safePrice > prevCeiling ? Math.min(safePrice, ceiling) - prevCeiling : 0;
-      const taxAmount = taxablePortion * (tier.rate / 100);
-      grossTax += taxAmount;
-      if (taxablePortion > 0) topMarginalRate = tier.rate;
-      prevCeiling = ceiling;
-      return {
-        id: tier.id,
-        label: tier.label,
-        taxablePortion,
-        rate: tier.rate,
-        taxAmount,
-      };
-    });
-
-    const rebate = isFirstTimeBuyer ? Math.min(grossTax, Math.max(0, fthbMaxRebate)) : 0;
-    const netTax = Math.max(0, grossTax - rebate);
-    const effectiveRate = safePrice > 0 ? (netTax / safePrice) * 100 : 0;
-    const netSharePct = grossTax > 0 ? (netTax / grossTax) * 100 : 100;
-    const rebateSharePct = grossTax > 0 ? (rebate / grossTax) * 100 : 0;
+    const downPaymentAmount = price * (Math.max(0, Math.min(100, downPaymentPercent)) / 100);
+    const totalUpfrontCash = downPaymentAmount + netTransferTax + Math.max(0, legalAndClosingFees);
 
     return {
-      safePrice,
+      price,
       grossTax,
-      rebate,
-      netTax,
+      rebateApplied,
+      netTransferTax,
       effectiveRate,
-      topMarginalRate,
-      netSharePct,
-      rebateSharePct,
-      breakdown,
+      downPaymentAmount,
+      totalUpfrontCash,
+      tierSlices,
     };
-  }, [purchasePrice, calcMode, flatRatePct, tiers, isFirstTimeBuyer, fthbMaxRebate]);
+  }, [
+    purchasePrice,
+    isFirstTimeBuyer,
+    maxRebate,
+    mode,
+    flatRate,
+    downPaymentPercent,
+    legalAndClosingFees,
+    tiers,
+  ]);
 
-  const fmt = (v: number) =>
-    `${currency}${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-  const fmtWhole = (v: number) => `${currency}${Math.round(v).toLocaleString('en-US')}`;
-
-  const handleCopySummary = async () => {
-    const summary = [
-      `Land Transfer Tax Summary (${presetId === 'custom' ? 'Custom Brackets' : activePreset.name})`,
-      `Purchase Price: ${fmtWhole(result.safePrice)}`,
-      `Gross Land Transfer Tax: ${fmt(result.grossTax)}`,
-      `First-Time Buyer Rebate: -${fmt(result.rebate)}`,
-      `Net Land Transfer Tax Payable: ${fmt(result.netTax)}`,
-      `Effective Transfer Tax Rate: ${result.effectiveRate.toFixed(2)}%`,
-    ].join('\n');
-
-    try {
-      await navigator.clipboard.writeText(summary);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
+  const netPctOfGross = result.grossTax > 0 ? (result.netTransferTax / result.grossTax) * 100 : 100;
+  const rebatePctOfGross = result.grossTax > 0 ? (result.rebateApplied / result.grossTax) * 100 : 0;
 
   return (
-    <section className="w-full max-w-5xl mx-auto bg-white border border-slate-200 rounded-xl p-6 sm:p-8 text-slate-900">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <p className="text-xs font-medium text-slate-500 mb-1">
-            Property Closing Cost Estimator · Marginal Brackets &amp; Buyer Rebates
-          </p>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-            Land Transfer Tax Calculator
-          </h2>
-        </div>
-
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="inline-flex rounded-lg bg-slate-100 p-1">
-            <button
-              type="button"
-              onClick={() => setCalcMode('tiered')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                calcMode === 'tiered' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Marginal Tiers
-            </button>
-            <button
-              type="button"
-              onClick={() => setCalcMode('flat')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                calcMode === 'flat' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Flat % Rate
-            </button>
+    <div className="space-y-12">
+      <section className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+        <div className="mb-6 flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">
+              Land Transfer Tax & Closing Cash Estimator
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Compute marginal property transfer tax brackets, toggle first-time buyer rebates, and calculate total upfront closing cash.
+            </p>
           </div>
           <button
             type="button"
-            onClick={handleReset}
-            className="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+            onClick={() => applyPreset(PRESETS[0])}
+            className="self-start rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0"
           >
-            Reset
+            Reset Preset
           </button>
         </div>
-      </div>
 
-      {/* SXO: One-Click Scenario Presets Bar */}
-      <div className="mt-6">
-        <span className="block text-xs font-semibold text-slate-700 mb-2">
-          One-Click Property Transfer Presets
-        </span>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {REGION_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => applyPreset(preset.id)}
-              className={`px-3 py-2.5 text-left rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                presetId === preset.id
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-              }`}
-            >
-              <span className="block truncate">{preset.name}</span>
-            </button>
-          ))}
+        <div className="mb-7">
+          <div className="mb-2 text-xs font-medium text-slate-500">Quick Jurisdiction & Buyer Presets</div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {PRESETS.map((preset) => {
+              const isSelected = activePreset === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyPreset(preset)}
+                  className={`rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
+                    isSelected
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-slate-300 hover:bg-slate-100'
+                  }`}
+                >
+                  <div className="text-xs font-semibold whitespace-nowrap truncate">{preset.label}</div>
+                  <div
+                    className={`mt-0.5 text-[11px] line-clamp-1 ${
+                      isSelected ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    {preset.summary}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <p className="mt-2 text-xs text-slate-600">
-          {presetId === 'custom'
-            ? 'Using customized marginal bracket thresholds and rates.'
-            : activePreset.note}
-        </p>
-      </div>
 
-      {/* Main 2-Column Workspace */}
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Inputs */}
-        <div className="lg:col-span-6 space-y-5">
-          <div>
-            <label htmlFor="ltt-price" className="block text-sm font-semibold text-slate-800 mb-1.5">
-              Property Purchase Price
-            </label>
-            <div className="flex items-center border border-slate-300 rounded-lg bg-white focus-within:ring-2 focus-within:ring-blue-600">
-              <span className="pl-3.5 pr-2 text-sm font-mono font-semibold text-slate-500 select-none">
-                {currency}
-              </span>
-              <input
-                id="ltt-price"
-                type="number"
-                min={0}
-                step={5000}
-                value={purchasePrice}
-                onChange={(e) => setPurchasePrice(Math.max(0, Number(e.target.value)))}
-                className="w-full py-2.5 pr-3.5 text-base font-mono tabular-nums bg-transparent focus:outline-none"
-              />
-            </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Enter total agreed purchase price on your property contract.
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {QUICK_PRICES.map((price) => (
-                <button
-                  key={price}
-                  type="button"
-                  onClick={() => setPurchasePrice(price)}
-                  className="px-2.5 py-1 text-xs font-mono tabular-nums bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md transition-colors cursor-pointer"
-                >
-                  {fmtWhole(price)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Buyer Eligibility</label>
-              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-lg">
-                <button
-                  type="button"
-                  onClick={() => setIsFirstTimeBuyer(false)}
-                  className={`py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                    !isFirstTimeBuyer ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                  }`}
-                >
-                  Standard
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsFirstTimeBuyer(true)}
-                  className={`py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                    isFirstTimeBuyer ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                  }`}
-                >
-                  First-Time Buyer
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="ltt-rebate" className="block text-xs font-semibold text-slate-700 mb-1">
-                Max First-Time Rebate
-              </label>
-              <div className="flex items-center border border-slate-300 rounded-lg bg-white">
-                <span className="pl-3 pr-1.5 text-xs font-mono text-slate-500">{currency}</span>
-                <input
-                  id="ltt-rebate"
-                  type="number"
-                  min={0}
-                  step={100}
-                  disabled={!isFirstTimeBuyer}
-                  value={fthbMaxRebate}
-                  onChange={(e) => setFthbMaxRebate(Math.max(0, Number(e.target.value)))}
-                  className="w-full py-2 pr-3 text-sm font-mono tabular-nums bg-transparent disabled:bg-slate-100 disabled:text-slate-400 focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          {calcMode === 'flat' ? (
-            <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="space-y-5 lg:col-span-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="ltt-flat" className="block text-xs font-semibold text-slate-700 mb-1">
-                  Flat Transfer Tax Rate
+                <label htmlFor="ltt-price" className="block text-xs font-medium text-slate-700">
+                  Property Purchase Price
                 </label>
-                <div className="flex items-center border border-slate-300 rounded-lg bg-white">
+                <div className="mt-1.5 flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-slate-900 focus-within:ring-1 focus-within:ring-slate-900">
+                  <select
+                    aria-label="Currency symbol"
+                    value={currencySymbol}
+                    onChange={(e) => setCurrencySymbol(e.target.value)}
+                    className="border-r border-slate-200 bg-slate-50 px-2.5 py-2.5 text-sm font-medium text-slate-700 rounded-l-lg"
+                  >
+                    <option value="$">$</option>
+                    <option value="£">£</option>
+                    <option value="€">€</option>
+                    <option value="A$">A$</option>
+                    <option value="C$">C$</option>
+                  </select>
                   <input
-                    id="ltt-flat"
+                    id="ltt-price"
                     type="number"
                     min={0}
-                    max={50}
-                    step={0.1}
-                    value={flatRatePct}
-                    onChange={(e) => setFlatRatePct(Math.max(0, Number(e.target.value)))}
-                    className="w-full py-2 pl-3 pr-2 text-sm font-mono tabular-nums bg-transparent focus:outline-none"
+                    step={5000}
+                    value={purchasePrice}
+                    onChange={(e) => {
+                      setActivePreset('custom');
+                      setPurchasePrice(Math.max(0, Number(e.target.value) || 0));
+                    }}
+                    className="w-full px-3 py-2.5 text-sm font-mono tabular-nums text-slate-900 focus:outline-none rounded-r-lg"
                   />
-                  <span className="pr-3 text-xs font-mono text-slate-500">%</span>
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-xs font-medium text-slate-700">Tax Rate Structure</span>
+                <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActivePreset('custom');
+                      setMode('tiered');
+                    }}
+                    className={`rounded-md py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                      mode === 'tiered'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Tiered Marginal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActivePreset('custom');
+                      setMode('flat');
+                    }}
+                    className={`rounded-md py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                      mode === 'flat'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Flat Rate (%)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="ltt-ftb" className="text-xs font-semibold text-slate-800">
+                    First-Time Buyer Rebate
+                  </label>
+                  <button
+                    id="ltt-ftb"
+                    type="button"
+                    role="switch"
+                    aria-checked={isFirstTimeBuyer}
+                    onClick={() => {
+                      setActivePreset('custom');
+                      setIsFirstTimeBuyer((prev) => !prev);
+                    }}
+                    className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                      isFirstTimeBuyer
+                        ? 'bg-emerald-700 text-white'
+                        : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                    }`}
+                  >
+                    {isFirstTimeBuyer ? 'Eligible (On)' : 'Standard (Off)'}
+                  </button>
+                </div>
+                <div className="mt-2.5 flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-slate-500">Max Rebate Cap ({currencySymbol})</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={250}
+                    value={maxRebate}
+                    onChange={(e) => {
+                      setActivePreset('custom');
+                      setMaxRebate(Math.max(0, Number(e.target.value) || 0));
+                    }}
+                    className="w-24 rounded border border-slate-300 bg-white px-2 py-1 text-right text-xs font-mono tabular-nums text-slate-900"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                <div>
+                  <label htmlFor="ltt-dp" className="block text-[11px] font-medium text-slate-600">
+                    Down Payment (%)
+                  </label>
+                  <input
+                    id="ltt-dp"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={downPaymentPercent}
+                    onChange={(e) => {
+                      setActivePreset('custom');
+                      setDownPaymentPercent(Math.max(0, Math.min(100, Number(e.target.value) || 0)));
+                    }}
+                    className="mt-1.5 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs font-mono tabular-nums text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="ltt-fees" className="block text-[11px] font-medium text-slate-600">
+                    Legal / Closing ({currencySymbol})
+                  </label>
+                  <input
+                    id="ltt-fees"
+                    type="number"
+                    min={0}
+                    step={100}
+                    value={legalAndClosingFees}
+                    onChange={(e) => {
+                      setActivePreset('custom');
+                      setLegalAndClosingFees(Math.max(0, Number(e.target.value) || 0));
+                    }}
+                    className="mt-1.5 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs font-mono tabular-nums text-slate-900"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {mode === 'flat' ? (
+              <div>
+                <label htmlFor="ltt-flat" className="block text-xs font-medium text-slate-700">
+                  Flat Land Transfer Tax Rate (%)
+                </label>
+                <input
+                  id="ltt-flat"
+                  type="number"
+                  min={0}
+                  max={25}
+                  step={0.1}
+                  value={flatRate}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setFlatRate(Math.max(0, Number(e.target.value) || 0));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-mono tabular-nums text-slate-900"
+                />
+              </div>
+            ) : (
+              <div className="border-t border-slate-200 pt-4">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-800">Editable Marginal Tax Tiers</span>
+                  <span className="text-slate-500">Upper Price Cap & Rate (%)</span>
+                </div>
+                <div className="space-y-2">
+                  {tiers.map((tier, idx) => (
+                    <div key={tier.id} className="grid grid-cols-12 items-center gap-2">
+                      <span className="col-span-5 text-xs text-slate-600 truncate">{tier.label}</span>
+                      <div className="col-span-4">
+                        <input
+                          type="number"
+                          aria-label={`${tier.label} upper limit`}
+                          placeholder="No cap"
+                          value={tier.upTo === null ? '' : tier.upTo}
+                          disabled={idx === tiers.length - 1}
+                          onChange={(e) => handleTierChange(idx, 'upTo', e.target.value)}
+                          className="w-full rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900 disabled:bg-slate-50 disabled:text-slate-400"
+                        />
+                      </div>
+                      <div className="col-span-3 flex items-center gap-1">
+                        <input
+                          type="number"
+                          aria-label={`${tier.label} rate`}
+                          min={0}
+                          max={25}
+                          step={0.1}
+                          value={tier.rate}
+                          onChange={(e) => handleTierChange(idx, 'rate', e.target.value)}
+                          className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-xs font-mono tabular-nums text-slate-900"
+                        />
+                        <span className="text-xs text-slate-500">%</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 lg:col-span-6">
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-slate-200 pb-4">
+                <div>
+                  <div className="text-xs font-medium text-slate-500">Net Land Transfer Tax Payable</div>
+                  <div className="mt-1 text-3xl font-bold tracking-tight font-mono tabular-nums text-slate-900 sm:text-4xl">
+                    {fmtMoney(result.netTransferTax, currencySymbol)}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs text-slate-500">Effective Tax Rate</div>
+                  <div className="mt-1 text-xl font-bold font-mono tabular-nums text-sky-700">
+                    {result.effectiveRate.toFixed(2)}%
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-4 border-b border-slate-200 pb-5 sm:grid-cols-3">
+                <div>
+                  <div className="text-xs text-slate-500">Gross Tax Before Rebate</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-slate-900">
+                    {fmtMoney(result.grossTax, currencySymbol)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">Rebate Savings</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-emerald-700">
+                    −{fmtMoney(result.rebateApplied, currencySymbol)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">Total Cash Needed</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-slate-900">
+                    {fmtMoney(result.totalUpfrontCash, currencySymbol)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-700">Gross Tax vs. Rebate Relief</span>
+                  <span className="font-mono tabular-nums text-slate-500">
+                    {rebatePctOfGross > 0
+                      ? `${rebatePctOfGross.toFixed(1)}% offset by rebate`
+                      : 'No rebate applied'}
+                  </span>
+                </div>
+                <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    style={{ width: `${netPctOfGross}%` }}
+                    className="bg-slate-900 transition-all duration-200"
+                    title={`Net Transfer Tax: ${netPctOfGross.toFixed(1)}%`}
+                  />
+                  <div
+                    style={{ width: `${rebatePctOfGross}%` }}
+                    className="bg-emerald-500 transition-all duration-200"
+                    title={`First-Time Buyer Savings: ${rebatePctOfGross.toFixed(1)}%`}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-5 border-t border-slate-200 pt-4">
+                <div className="mb-2 text-xs font-semibold text-slate-800">
+                  Tier-by-Tier Marginal Calculation
+                </div>
+                <div className="space-y-1.5 text-xs">
+                  {result.tierSlices.map((slice) => (
+                    <div
+                      key={slice.label}
+                      className="flex items-center justify-between text-slate-600"
+                    >
+                      <span>
+                        {slice.label} ({slice.rate.toFixed(2)}%)
+                      </span>
+                      <span className="font-mono tabular-nums text-slate-900">
+                        {fmtMoney(slice.taxAmount, currencySymbol)} on{' '}
+                        {fmtMoney(slice.sliceAmount, currencySymbol)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 grid grid-cols-3 gap-3 border-t border-slate-200 pt-4 text-center">
+              <div>
+                <div className="text-[11px] text-slate-500">Down Payment ({downPaymentPercent}%)</div>
+                <div className="mt-0.5 text-sm font-semibold font-mono tabular-nums text-slate-900">
+                  {fmtMoney(result.downPaymentAmount, currencySymbol)}
                 </div>
               </div>
               <div>
-                <label htmlFor="ltt-currency" className="block text-xs font-semibold text-slate-700 mb-1">
-                  Currency
-                </label>
-                <select
-                  id="ltt-currency"
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                >
-                  <option value="$">CAD / USD ($)</option>
-                  <option value="£">GBP (£)</option>
-                  <option value="€">EUR (€)</option>
-                </select>
+                <div className="text-[11px] text-slate-500">Transfer Tax</div>
+                <div className="mt-0.5 text-sm font-semibold font-mono tabular-nums text-slate-900">
+                  {fmtMoney(result.netTransferTax, currencySymbol)}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-500">Legal / Closing</div>
+                <div className="mt-0.5 text-sm font-semibold font-mono tabular-nums text-slate-900">
+                  {fmtMoney(legalAndClosingFees, currencySymbol)}
+                </div>
               </div>
             </div>
-          ) : (
-            <div className="pt-3 border-t border-slate-200">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-slate-700">
-                  Marginal Bracket Ceilings &amp; Rates
-                </span>
-                <span className="text-xs text-slate-500">Editable</span>
-              </div>
-              <div className="space-y-2">
-                {tiers.map((tier, idx) => (
-                  <div key={tier.id} className="grid grid-cols-12 gap-2 items-center">
-                    <span className="col-span-5 text-xs text-slate-700 truncate">{tier.label}</span>
-                    <div className="col-span-4">
-                      {tier.upTo === null ? (
-                        <span className="block px-2.5 py-1.5 text-xs font-mono text-slate-500 bg-slate-50 border border-slate-200 rounded-md">
-                          No upper cap
-                        </span>
-                      ) : (
-                        <input
-                          type="number"
-                          aria-label={`Tier ${idx + 1} upper ceiling`}
-                          min={0}
-                          step={10000}
-                          value={tier.upTo}
-                          onChange={(e) => updateTier(idx, 'upTo', e.target.value)}
-                          className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums border border-slate-300 rounded-md"
-                        />
-                      )}
-                    </div>
-                    <div className="col-span-3 flex items-center gap-1">
-                      <input
-                        type="number"
-                        aria-label={`Tier ${idx + 1} percentage`}
-                        min={0}
-                        max={50}
-                        step={0.1}
-                        value={tier.rate}
-                        onChange={(e) => updateTier(idx, 'rate', e.target.value)}
-                        className="w-full px-2 py-1.5 text-xs font-mono tabular-nums border border-slate-300 rounded-md"
-                      />
-                      <span className="text-xs text-slate-500">%</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Right: Hero Card, Mini-Cards, Visual Split, Step Trace, Actions */}
-        <div className="lg:col-span-6 space-y-5">
-          {/* Primary Hero Card */}
-          <div className="bg-slate-900 text-white rounded-xl p-6">
-            <p className="text-xs font-medium text-slate-300">
-              Net Land Transfer Tax Payable at Closing
-            </p>
-            <div className="mt-2 text-3xl sm:text-4xl font-bold font-mono tabular-nums tracking-tight">
-              {fmt(result.netTax)}
-            </div>
-            <p className="mt-1.5 text-xs text-slate-400 font-mono tabular-nums">
-              Effective Rate: {result.effectiveRate.toFixed(2)}% of {fmtWhole(result.safePrice)} purchase price
-            </p>
-          </div>
-
-          {/* 4 Secondary Metric Mini-Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="border border-slate-200 bg-slate-50 rounded-lg p-3">
-              <span className="block text-[11px] font-medium text-slate-500">Gross Tax</span>
-              <span className="mt-1 block text-sm font-bold font-mono tabular-nums text-slate-900">
-                {fmt(result.grossTax)}
-              </span>
-            </div>
-            <div className="border border-slate-200 bg-slate-50 rounded-lg p-3">
-              <span className="block text-[11px] font-medium text-slate-500">Buyer Rebate</span>
-              <span className="mt-1 block text-sm font-bold font-mono tabular-nums text-emerald-700">
-                -{fmt(result.rebate)}
-              </span>
-            </div>
-            <div className="border border-slate-200 bg-slate-50 rounded-lg p-3">
-              <span className="block text-[11px] font-medium text-slate-500">Effective Rate</span>
-              <span className="mt-1 block text-sm font-bold font-mono tabular-nums text-slate-900">
-                {result.effectiveRate.toFixed(2)}%
-              </span>
-            </div>
-            <div className="border border-slate-200 bg-slate-50 rounded-lg p-3">
-              <span className="block text-[11px] font-medium text-slate-500">Top Tier Hit</span>
-              <span className="mt-1 block text-sm font-bold font-mono tabular-nums text-slate-900">
-                {result.topMarginalRate.toFixed(1)}%
-              </span>
-            </div>
-          </div>
-
-          {/* Visual Breakdown Bar */}
-          <div className="border border-slate-200 rounded-xl p-4">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-800 mb-2.5">
-              <span>Gross Tax Allocation: Net Payable vs. Rebate Saved</span>
-              <span className="font-mono tabular-nums text-slate-500">Gross: {fmt(result.grossTax)}</span>
-            </div>
-            <div className="h-3.5 w-full rounded-full overflow-hidden flex bg-slate-100">
-              <div
-                style={{ width: `${result.netSharePct}%` }}
-                className="bg-slate-800 h-full transition-all duration-200"
-              />
-              <div
-                style={{ width: `${result.rebateSharePct}%` }}
-                className="bg-emerald-600 h-full transition-all duration-200"
-              />
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-700">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-slate-800 inline-block" />
-                  Net Tax Due
-                </span>
-                <span className="font-mono tabular-nums text-slate-900">
-                  {result.netSharePct.toFixed(1)}% ({fmt(result.netTax)})
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-700">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block" />
-                  Rebate Saved
-                </span>
-                <span className="font-mono tabular-nums text-emerald-700">
-                  {result.rebateSharePct.toFixed(1)}% ({fmt(result.rebate)})
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Step-by-Step Calculation Trace */}
-          <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/70">
-            <span className="block text-xs font-semibold text-slate-800 mb-2">
-              Step-by-Step Marginal Bracket Trace
-            </span>
-            <ol className="space-y-1 text-xs font-mono tabular-nums text-slate-700">
-              {result.breakdown
-                .filter((b) => b.taxablePortion > 0)
-                .map((b, i) => (
-                  <li key={b.id}>
-                    {i + 1}. {b.label}: {fmtWhole(b.taxablePortion)} × {b.rate}% ={' '}
-                    <span className="font-semibold text-slate-900">{fmt(b.taxAmount)}</span>
-                  </li>
-                ))}
-              <li className="pt-1 border-t border-slate-200">
-                Gross Tax = {fmt(result.grossTax)} − Rebate {fmt(result.rebate)} ={' '}
-                <span className="font-semibold text-slate-900">{fmt(result.netTax)}</span>
-              </li>
-            </ol>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleCopySummary}
-              className="flex-1 min-w-[160px] px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-            >
-              {copied ? 'Copied Summary!' : 'Copy Summary'}
-            </button>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="px-4 py-2.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-            >
-              Reset Inputs
-            </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* AEO, GEO & AIO Content */}
-      <div className="mt-10 pt-8 border-t border-slate-200 space-y-8">
-        <div className="border border-slate-200 bg-slate-50 rounded-xl p-5 sm:p-6">
-          <h2 className="text-lg font-bold text-slate-900 mb-2">
-            Quick Answer &amp; Formula: Land Transfer Tax Calculation
+      <article className="mx-auto max-w-4xl space-y-8 text-slate-700 leading-relaxed">
+        <section className="space-y-3">
+          <h2 className="text-2xl font-bold text-slate-900">
+            What Is Land Transfer Tax and How Is It Calculated?
           </h2>
-          <p className="text-sm text-slate-700 leading-relaxed max-w-3xl">
-            Land transfer tax is calculated progressively across marginal property value brackets rather than applying
-            one flat rate to the full price. Multiply each price slice inside a bracket by its percentage rate, sum
-            the bracket amounts into gross transfer tax, and subtract any eligible first-time homebuyer rebate.
+          <p className="text-base text-slate-700">
+            Land transfer tax (also called property transfer tax or stamp duty) is a one-time
+            closing levy paid by the buyer when property ownership transfers on closing day. It is
+            calculated by splitting the purchase price across progressive marginal tax brackets—much
+            like income tax—summing the tax from each price tier, and subtracting any eligible
+            first-time homebuyer rebate.
           </p>
-          <div className="mt-3 pt-3 border-t border-slate-200 font-mono text-xs text-slate-800">
-            Formula: Net Land Transfer Tax = ∑(Price Sliceᵢ × Bracket Rateᵢ) − min(Gross Tax, Max FTHB Rebate)
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-800 sm:text-sm">
+            Gross Transfer Tax = Σ (Price Slice in Bracketᵢ × Bracket Rateᵢ) | Net Tax = max(0,
+            Gross Tax − First-Time Buyer Rebate)
           </div>
-        </div>
+        </section>
 
-        {/* GEO / AIO Reference Table */}
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 mb-3">
-            Land Transfer Tax Brackets &amp; Rebate Comparison Table
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            How Marginal Land Transfer Tax Works Step by Step
           </h2>
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-700">
+          <p>
+            Unlike a mortgage, land transfer tax cannot usually be rolled into your loan balance—it
+            must be paid in cash through your real estate lawyer on closing day. Using a{' '}
+            <strong>land transfer tax calculator</strong> early in your house hunt ensures your
+            liquid cash reserve covers both the down payment and closing taxes.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 1: Slice Purchase Price Across Marginal Brackets
+          </h3>
+          <p>
+            Most major North American and Commonwealth jurisdictions use graduated marginal brackets.
+            For example, under Ontario's provincial schedule, the first $55,000 of a home's price is
+            taxed at 0.5%, the portion from $55,001 to $250,000 at 1.0%, $250,001 to $400,000 at
+            1.5%, $400,001 to $2,000,000 at 2.0%, and anything above $2,000,000 at 2.5%. Moving
+            into a higher bracket never increases the tax rate on lower price slices.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 2: Apply First-Time Homebuyer Rebates or Exemptions
+          </h3>
+          <p>
+            Many regions offset closing costs for first-time buyers. Ontario offers up to a $4,000
+            provincial rebate (completely eliminating provincial tax on homes up to $368,333), while
+            British Columbia provides full or partial exemptions up to higher price ceilings. If
+            buying with a spouse or partner who previously owned a home anywhere in the world, your
+            rebate may be prorated by ownership share—so verify eligibility carefully.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 3: Combine Net Tax with Down Payment and Closing Fees
+          </h3>
+          <p>
+            Your true closing-day cash requirement equals your down payment plus net land transfer
+            tax plus legal fees, title insurance, and property tax adjustments. Measuring effective
+            tax rate (Net Tax ÷ Purchase Price) lets buyers compare closing friction across cities
+            or flat-rate counties.
+          </p>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            Three Worked Land Transfer Tax Examples with Exact Numbers
+          </h2>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 1: First-Time Buyer Purchasing a $520,000 Condo (Ontario Schedule)
+          </h3>
+          <p>
+            Under standard Ontario tiers, the gross tax breaks down into: $55,000 × 0.5% = $275.00;
+            $195,000 × 1.0% = $1,950.00; $150,000 × 1.5% = $2,250.00; and the final $120,000 × 2.0%
+            = $2,400.00. Gross transfer tax totals $6,875.00. Applying the $4,000.00 first-time
+            buyer rebate lowers net tax payable to $2,875.00—an effective tax rate of just 0.55%.
+            With a 10% down payment ($52,000) and $2,500 legal fees, total upfront cash needed is
+            $57,375.00.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 2: Move-Up Standard Buyer at $750,000 (Ontario Schedule)
+          </h3>
+          <p>
+            A repeat buyer purchasing a $750,000 home pays the exact same first three brackets
+            ($4,475.00 on the first $400,000) plus 2.0% on the remaining $350,000 ($7,000.00), for
+            a gross and net land transfer tax of $11,475.00 (1.53% effective rate). Combined with a
+            20% down payment ($150,000.00) and $2,500 closing fees, upfront cash totals $163,975.00.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 3: British Columbia Buyer at $900,000 (BC PTT Brackets)
+          </h3>
+          <p>
+            Under British Columbia's Property Transfer Tax schedule, the first $200,000 is taxed at
+            1.0% ($2,000.00) and the remaining $700,000 up to $2,000,000 is taxed at 2.0%
+            ($14,000.00), yielding $16,000.00 in total transfer tax (1.78% effective rate).
+            Switching to a flat-rate 1.5% jurisdiction on a $600,000 home produces a flat $9,000.00
+            closing levy.
+          </p>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            Regional Land Transfer Tax Bracket Comparison Table
+          </h2>
+          <p>
+            The table below compares marginal transfer tax structures across major benchmark models so
+            you can evaluate effective closing costs at common property price points.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="bg-slate-100 text-xs font-semibold text-slate-700">
                 <tr>
-                  <th className="py-3 px-4 font-semibold">Jurisdiction / Preset</th>
-                  <th className="py-3 px-4 font-semibold">Marginal Rate Tiers</th>
-                  <th className="py-3 px-4 font-semibold">Max First-Time Rebate</th>
-                  <th className="py-3 px-4 font-semibold">Tax on $650,000 (Standard)</th>
+                  <th className="px-4 py-3">Jurisdiction / Model</th>
+                  <th className="px-4 py-3">Marginal Brackets</th>
+                  <th className="px-4 py-3 text-right">Tax on $500k (Std)</th>
+                  <th className="px-4 py-3 text-right">Tax on $750k (Std)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 text-slate-700 tabular-nums">
+              <tbody className="divide-y divide-slate-200 bg-white font-mono tabular-nums text-xs sm:text-sm">
                 <tr>
-                  <td className="py-2.5 px-4 font-medium text-slate-900">Ontario Provincial LTT</td>
-                  <td className="py-2.5 px-4 font-mono">0.5% – 2.5%</td>
-                  <td className="py-2.5 px-4 font-mono">$4,000</td>
-                  <td className="py-2.5 px-4 font-mono">$9,475.00</td>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">Ontario Provincial</td>
+                  <td className="px-4 py-3 font-sans text-slate-600">0.5% / 1.0% / 1.5% / 2.0% / 2.5%</td>
+                  <td className="px-4 py-3 text-right">$6,475.00</td>
+                  <td className="px-4 py-3 text-right">$11,475.00</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-medium text-slate-900">Toronto Combined LTT</td>
-                  <td className="py-2.5 px-4 font-mono">1.0% – 5.0%</td>
-                  <td className="py-2.5 px-4 font-mono">$8,475</td>
-                  <td className="py-2.5 px-4 font-mono">$18,950.00</td>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">Toronto Combined (Prov + Muni)</td>
+                  <td className="px-4 py-3 font-sans text-slate-600">Double Ontario schedule</td>
+                  <td className="px-4 py-3 text-right">$12,950.00</td>
+                  <td className="px-4 py-3 text-right">$22,950.00</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-medium text-slate-900">British Columbia PTT</td>
-                  <td className="py-2.5 px-4 font-mono">1.0% – 5.0%</td>
-                  <td className="py-2.5 px-4 font-mono">Up to $8,000</td>
-                  <td className="py-2.5 px-4 font-mono">$11,000.00</td>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">British Columbia (PTT)</td>
+                  <td className="px-4 py-3 font-sans text-slate-600">1.0% to $200k · 2.0% to $2M · 3%+</td>
+                  <td className="px-4 py-3 text-right">$8,000.00</td>
+                  <td className="px-4 py-3 text-right">$13,000.00</td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-4 font-medium text-slate-900">Custom Flat 1.5% Rate</td>
-                  <td className="py-2.5 px-4 font-mono">1.5% flat</td>
-                  <td className="py-2.5 px-4 font-mono">Custom</td>
-                  <td className="py-2.5 px-4 font-mono">$9,750.00</td>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">Flat 1.5% Transfer Tax</td>
+                  <td className="px-4 py-3 font-sans text-slate-600">1.5% uniform rate on total price</td>
+                  <td className="px-4 py-3 text-right">$7,500.00</td>
+                  <td className="px-4 py-3 text-right">$11,250.00</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
-        {/* 5 Question-Based FAQs */}
-        <div className="space-y-5">
-          <h2 className="text-xl font-bold text-slate-900">Land Transfer Tax Calculator FAQs</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                Are land transfer tax rates applied marginally or to the whole price?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Most regional systems—including Ontario, Toronto, and British Columbia—apply marginal tax tiers like
-                income tax brackets. Only the slice of the purchase price within each bracket is multiplied by that
-                tier&apos;s rate, avoiding sudden tax jumps at threshold boundaries.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                Who qualifies for the first-time homebuyer land transfer tax rebate?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Buyers generally must be 18 or older, occupy the property as their principal residence within nine
-                months of closing, and never have owned an eligible residential property anywhere in the world.
-                Co-buying with a non-first-time spouse typically prorates the rebate.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                Why do Toronto homebuyers pay double the Ontario land transfer tax?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Homes purchased within Toronto city limits incur both the Ontario provincial land transfer tax and a
-                separate Toronto municipal land transfer tax. Together they double standard closing tax, though eligible
-                first-time buyers receive combined rebates up to $8,475.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                Can land transfer tax be added to my mortgage principal?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                No. Land transfer tax is a mandatory closing disbursement paid in cash on title transfer day and cannot
-                be rolled into a standard residential mortgage. Budgeting 1.5% to 4% of the purchase price for closing
-                costs protects your cash reserves.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                How can I use this calculator for US states or UK stamp duty?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Switch to Flat % Rate mode for jurisdictions charging a single transfer percentage, or edit the marginal
-                tier ceilings, rates, and currency symbol (£ or €) to mirror local stamp duty or deed recording tax
-                schedules.
-              </p>
-            </div>
-          </div>
-        </div>
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            Common Transfer Tax Mistakes & Closing Verification Rules
+          </h2>
 
-        {/* Key Assumptions & Verification Note */}
-        <div className="border border-slate-200 rounded-xl p-5 bg-slate-50/50 text-xs text-slate-600 leading-relaxed space-y-1.5">
-          <p className="font-semibold text-slate-800">
-            Key Assumptions, Rules &amp; Official Verification Note
-          </p>
+          <h3 className="text-lg font-semibold text-slate-900">
+            Watch Out for Double Municipal Land Transfer Taxes
+          </h3>
           <p>
-            Calculations cover standard residential owner-occupied transfers and do not include non-resident
-            speculation surtaxes (NRST), Toronto luxury residential rates above $3M, or legal/title insurance fees.
-            Verify final closing adjustments with your real estate lawyer or provincial revenue portal.
+            Certain cities—most notably Toronto—impose a municipal land transfer tax on top of the
+            provincial or state levy, effectively doubling closing taxes. If you are shopping inside
+            a city with a municipal surcharge, double the tier rates or add the municipal tax to
+            your closing fee field so you are not blindsided before firming up an offer.
           </p>
-        </div>
-      </div>
-    </section>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Check Spousal Eligibility Before Counting on a Full Rebate
+          </h3>
+          <p>
+            In many jurisdictions, if your spouse owned a home prior to your marriage or common-law
+            period—even if they sell it before your joint purchase—your household's first-time buyer
+            rebate may be reduced to 50% or 0%. Confirm exact statutory rules with your conveyancing
+            attorney prior to waiving financing conditions.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Remember Non-Resident or Luxury Surcharges
+          </h3>
+          <p>
+            Foreign buyer speculation taxes, mansion taxes above $2M–$3M, and newly built home GST/HST
+            rules operate separately from standard land transfer tax. Always verify whether your
+            property triggers supplemental surcharges beyond the base marginal bracket table.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Budget a Closing Cash Buffer and Verify Statutory Rate Effective Dates
+          </h3>
+          <p>
+            Beyond transfer tax and your down payment, real estate closing statements often include
+            prepaid municipal property taxes reimbursed to the seller, title insurance policies,
+            land registry registration charges, and utility meter adjustments. Keeping an extra
+            1.5% to 2.0% of the purchase price in liquid savings ensures smooth settlement without
+            last-minute line-of-credit borrowing. Additionally, when governments revise land transfer
+            tax brackets or first-time buyer thresholds, eligibility is typically governed by the
+            deed registration date or binding agreement date—confirm the transition rule with your
+            closing lawyer.
+          </p>
+        </section>
+
+        <section className="space-y-5 border-t border-slate-200 pt-8">
+          <h2 className="text-xl font-bold text-slate-900">
+            Frequently Asked Questions About the Land Transfer Tax Calculator
+          </h2>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              1. Can I include land transfer tax inside my mortgage loan?
+            </h3>
+            <p className="mt-1 text-sm">
+              No. Mortgage lenders fund a percentage of the property's appraised purchase price, not
+              government closing taxes. You must hold enough liquid cash—separate from your down
+              payment—to pay land transfer tax, legal disbursements, and title insurance on closing
+              day.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              2. Why is my effective land transfer tax rate lower than the top bracket rate?
+            </h3>
+            <p className="mt-1 text-sm">
+              Land transfer tax uses marginal tiers rather than a flat cliff rate. Only the portion
+              of your purchase price sitting inside the highest bracket is taxed at that top
+              percentage, while lower slices are taxed at 0.5%, 1.0%, or 1.5%. As a result, the
+              blended effective rate is always below the top marginal rate.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              3. Who qualifies for the first-time homebuyer land transfer tax rebate?
+            </h3>
+            <p className="mt-1 text-sm">
+              Typically, applicants must be at least 18 years old, citizens or permanent residents,
+              intend to occupy the home as their principal residence within nine months, and must
+              never have owned an eligible residential property anywhere in the world. Joint buyers
+              where only one person qualifies usually receive a proportional 50% rebate.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              4. When is land transfer tax actually paid?
+            </h3>
+            <p className="mt-1 text-sm">
+              The tax is collected electronically when your real estate lawyer registers the transfer
+              deed on the closing date. You deliver certified funds or a bank draft covering your
+              down payment balance, transfer tax, and legal fees to your lawyer's trust account a
+              few days prior to closing.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              5. How do I customize this land transfer tax calculator for my state or country?
+            </h3>
+            <p className="mt-1 text-sm">
+              You can select your local currency symbol, toggle between Tiered Marginal and Flat
+              Rate modes, and edit every bracket ceiling and percentage rate directly. For flat
+              county or state deed stamps, switch to Flat Rate and enter your jurisdiction's single
+              percentage.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              6. Does land transfer tax apply when refinancing a mortgage?
+            </h3>
+            <p className="mt-1 text-sm">
+              Generally no. Refinancing an existing mortgage or renewing with a new lender does not
+              change the registered title owner on the deed, so no land transfer tax is triggered.
+              However, adding or removing a non-spousal co-owner for monetary consideration may
+              trigger tax on the transferred share.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              7. Are pre-construction homes subject to land transfer tax too?
+            </h3>
+            <p className="mt-1 text-sm">
+              Yes. Buyers of pre-construction condos and newly built houses pay land transfer tax at
+              final title closing based on the total purchase price (including upgrades). First-time
+              buyer rebates still apply if you meet the occupancy and ownership history rules at the
+              time title transfers.
+            </p>
+          </div>
+        </section>
+      </article>
+    </div>
   );
 }

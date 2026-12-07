@@ -1,1027 +1,861 @@
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 
-type CurrencySymbol = '$' | '£' | '€';
-
-interface CalculatorInputs {
-  loanBalance: number;
-  annualSalary: number;
-  repaymentThreshold: number;
-  repaymentRate: number;
-  interestRate: number;
-  loanTermYears: number;
-  extraMonthlyPayment: number;
-}
-
-interface ScenarioPreset {
+interface StudentPreset {
   id: string;
   label: string;
   summary: string;
-  inputs: CalculatorInputs;
+  loanBalance: number;
+  annualIncome: number;
+  repaymentThreshold: number;
+  repaymentRatePercent: number;
+  interestRatePercent: number;
+  writeOffYears: number;
+  extraMonthlyPayment: number;
+  salaryGrowthPercent: number;
+  currencySymbol: string;
 }
 
-interface SimulationResult {
-  incomeAboveThreshold: number;
-  annualMandatoryRepayment: number;
-  monthlyMandatoryRepayment: number;
-  totalMonthlyPayment: number;
-  annualTotalRepayment: number;
-  monthOneInterest: number;
-  totalRepaid: number;
-  totalInterestAccrued: number;
-  principalPaid: number;
-  interestPaid: number;
-  writtenOffBalance: number;
-  paidOffEarly: boolean;
-  monthsToPayoff: number;
-  totalObligation: number;
-  principalSharePct: number;
-  interestSharePct: number;
-  writtenOffSharePct: number;
-}
-
-interface BenchmarkRow {
-  salary: number;
-  assessableIncome: number;
-  monthlyPayment: number;
+interface YearSnapshot {
+  year: number;
+  income: number;
   annualPayment: number;
-  totalRepaid: number;
-  writtenOff: number;
-  paidOffMonths: number;
-  paidOffEarly: boolean;
+  interestCharged: number;
+  endingBalance: number;
 }
 
-const DEFAULT_INPUTS: CalculatorInputs = {
-  loanBalance: 42000,
-  annualSalary: 58000,
-  repaymentThreshold: 27295,
-  repaymentRate: 9,
-  interestRate: 5.5,
-  loanTermYears: 30,
-  extraMonthlyPayment: 0,
-};
-
-const SCENARIO_PRESETS: ScenarioPreset[] = [
+const PRESETS: StudentPreset[] = [
   {
-    id: 'entry-graduate',
-    label: 'Entry Graduate Salary',
-    summary: 'Lower starting income where interest outpaces repayments',
-    inputs: {
-      loanBalance: 42000,
-      annualSalary: 34000,
-      repaymentThreshold: 27295,
-      repaymentRate: 9,
-      interestRate: 5.5,
-      loanTermYears: 30,
-      extraMonthlyPayment: 0,
-    },
+    id: 'plan-2-grad',
+    label: 'Plan 2 Graduate (£45k)',
+    summary: '£27,295 threshold, 9% above threshold, 30-year write-off',
+    loanBalance: 45000,
+    annualIncome: 38000,
+    repaymentThreshold: 27295,
+    repaymentRatePercent: 9,
+    interestRatePercent: 6.5,
+    writeOffYears: 30,
+    extraMonthlyPayment: 0,
+    salaryGrowthPercent: 3.0,
+    currencySymbol: '£',
   },
   {
-    id: 'mid-career',
-    label: 'Mid-Career Income',
-    summary: 'Steady earnings paying down most of the balance over 30 years',
-    inputs: {
-      loanBalance: 42000,
-      annualSalary: 58000,
-      repaymentThreshold: 27295,
-      repaymentRate: 9,
-      interestRate: 5.5,
-      loanTermYears: 30,
-      extraMonthlyPayment: 0,
-    },
+    id: 'plan-5-40yr',
+    label: 'Plan 5 (40-Year Term)',
+    summary: '£25,000 threshold, lower RPI-linked rate, 40-year write-off',
+    loanBalance: 42000,
+    annualIncome: 35000,
+    repaymentThreshold: 25000,
+    repaymentRatePercent: 9,
+    interestRatePercent: 4.3,
+    writeOffYears: 40,
+    extraMonthlyPayment: 0,
+    salaryGrowthPercent: 3.0,
+    currencySymbol: '£',
   },
   {
-    id: 'high-threshold',
-    label: 'High-Threshold Plan',
-    summary: 'Higher threshold with a 40-year write-off horizon',
-    inputs: {
-      loanBalance: 48000,
-      annualSalary: 68000,
-      repaymentThreshold: 35000,
-      repaymentRate: 9,
-      interestRate: 4.5,
-      loanTermYears: 40,
-      extraMonthlyPayment: 0,
-    },
+    id: 'high-earner',
+    label: 'High Earner (£75k/yr)',
+    summary: 'Clears loan before write-off; testing extra payment impact',
+    loanBalance: 45000,
+    annualIncome: 75000,
+    repaymentThreshold: 27295,
+    repaymentRatePercent: 9,
+    interestRatePercent: 6.5,
+    writeOffYears: 30,
+    extraMonthlyPayment: 200,
+    salaryGrowthPercent: 3.5,
+    currencySymbol: '£',
   },
   {
-    id: 'extra-overpayment',
-    label: 'Extra Overpayment Test',
-    summary: 'Adding 150 monthly to clear the loan years ahead of write-off',
-    inputs: {
-      loanBalance: 42000,
-      annualSalary: 58000,
-      repaymentThreshold: 27295,
-      repaymentRate: 9,
-      interestRate: 5.5,
-      loanTermYears: 30,
-      extraMonthlyPayment: 150,
-    },
+    id: 'us-idr',
+    label: 'IDR Style ($40k / 10%)',
+    summary: '$22,000 threshold, 10% discretionary income, 20-year term',
+    loanBalance: 40000,
+    annualIncome: 58000,
+    repaymentThreshold: 22000,
+    repaymentRatePercent: 10,
+    interestRatePercent: 5.5,
+    writeOffYears: 20,
+    extraMonthlyPayment: 50,
+    salaryGrowthPercent: 3.0,
+    currencySymbol: '$',
   },
 ];
 
-const BENCHMARK_SALARIES = [25000, 35000, 50000, 65000, 85000, 110000];
-
-const FAQ_ITEMS = [
-  {
-    question: 'How does a student finance calculator determine my monthly payment?',
-    answer:
-      "A student finance calculator subtracts your annual repayment threshold from your gross salary and multiplies the remaining income by your plan's repayment rate. Dividing that figure by 12 gives your monthly deduction. Because payments track income rather than loan size, two graduates with different balances pay identical monthly amounts on the same salary.",
-  },
-  {
-    question: 'What happens if my salary falls below the repayment threshold?',
-    answer:
-      'If your gross income drops below the repayment threshold due to part-time work, a career break, or unemployment, mandatory deductions pause automatically at zero. Interest still accrues on the unpaid balance during that period, which increases the total balance until your earnings rise above the threshold again or the loan reaches write-off.',
-  },
-  {
-    question: 'Does a higher student loan interest rate increase my monthly deductions?',
-    answer:
-      'No, a higher interest rate never changes your monthly payroll deduction under an income-contingent plan. Your monthly payment depends strictly on earnings above the threshold. Instead, higher interest increases the balance faster, meaning high earners take longer to clear the debt while lower earners simply have a larger sum written off.',
-  },
-  {
-    question: 'When should I make voluntary extra student finance overpayments?',
-    answer:
-      'Voluntary extra payments only save money if your projected income is high enough to repay the full balance plus interest before the write-off date. If the calculator shows a remaining balance written off at term end, extra overpayments typically reduce the forgiven amount rather than lowering your lifetime out-of-pocket repayment cost.',
-  },
-  {
-    question: 'How does student loan write-off work at the end of the term?',
-    answer:
-      'Any principal and accrued interest remaining when your loan term expires—commonly after 25, 30, or 40 years depending on your plan—is automatically cancelled with zero tax penalty in most income-contingent systems. Enter your specific write-off duration into the calculator to see whether you will pay off early or receive forgiveness.',
-  },
-];
-
-function sanitizeNonNegative(value: number, max: number): number {
-  if (!Number.isFinite(value) || value < 0) return 0;
-  return Math.min(value, max);
-}
-
-function runRepaymentSimulation(inputs: CalculatorInputs): SimulationResult {
-  const loanBalance = sanitizeNonNegative(inputs.loanBalance, 10_000_000);
-  const annualSalary = sanitizeNonNegative(inputs.annualSalary, 10_000_000);
-  const repaymentThreshold = sanitizeNonNegative(inputs.repaymentThreshold, 10_000_000);
-  const repaymentRate = Math.min(100, sanitizeNonNegative(inputs.repaymentRate, 100));
-  const interestRate = Math.min(50, sanitizeNonNegative(inputs.interestRate, 50));
-  const loanTermYears = Math.max(1, Math.min(60, Math.round(inputs.loanTermYears) || 1));
-  const extraMonthlyPayment = sanitizeNonNegative(inputs.extraMonthlyPayment, 1_000_000);
-
-  const incomeAboveThreshold = Math.max(0, annualSalary - repaymentThreshold);
-  const annualMandatoryRepayment = incomeAboveThreshold * (repaymentRate / 100);
-  const monthlyMandatoryRepayment = annualMandatoryRepayment / 12;
-  const totalMonthlyPayment =
-    loanBalance > 0 ? monthlyMandatoryRepayment + extraMonthlyPayment : 0;
-  const annualTotalRepayment = totalMonthlyPayment * 12;
-
-  const monthlyRate = interestRate / 100 / 12;
-  const monthOneInterest = loanBalance * monthlyRate;
-  const totalMonths = loanTermYears * 12;
-
-  let balance = loanBalance;
-  let totalInterestAccrued = 0;
-  let totalRepaid = 0;
-  let monthsToPayoff = totalMonths;
-  let paidOffEarly = false;
-
-  if (loanBalance <= 0) {
-    monthsToPayoff = 0;
-    paidOffEarly = true;
-  } else {
-    for (let month = 1; month <= totalMonths; month++) {
-      const interestThisMonth = balance * monthlyRate;
-      totalInterestAccrued += interestThisMonth;
-      const balanceWithInterest = balance + interestThisMonth;
-
-      const paymentThisMonth = Math.min(balanceWithInterest, totalMonthlyPayment);
-      totalRepaid += paymentThisMonth;
-      balance = Math.max(0, balanceWithInterest - paymentThisMonth);
-
-      if (balance <= 0.005) {
-        balance = 0;
-        monthsToPayoff = month;
-        paidOffEarly = true;
-        break;
-      }
-    }
-  }
-
-  const writtenOffBalance = balance;
-  const interestPaid = Math.min(totalRepaid, totalInterestAccrued);
-  const principalPaid = Math.max(0, totalRepaid - interestPaid);
-  const totalObligation = loanBalance + totalInterestAccrued;
-
-  const principalSharePct =
-    totalObligation > 0 ? (principalPaid / totalObligation) * 100 : 0;
-  const interestSharePct =
-    totalObligation > 0 ? (interestPaid / totalObligation) * 100 : 0;
-  const writtenOffSharePct =
-    totalObligation > 0 ? (writtenOffBalance / totalObligation) * 100 : 0;
-
-  return {
-    incomeAboveThreshold,
-    annualMandatoryRepayment,
-    monthlyMandatoryRepayment,
-    totalMonthlyPayment,
-    annualTotalRepayment,
-    monthOneInterest,
-    totalRepaid,
-    totalInterestAccrued,
-    principalPaid,
-    interestPaid,
-    writtenOffBalance,
-    paidOffEarly,
-    monthsToPayoff,
-    totalObligation,
-    principalSharePct,
-    interestSharePct,
-    writtenOffSharePct,
-  };
-}
-
-function formatMoney(amount: number, currency: CurrencySymbol, decimals = 0): string {
-  const safe = Number.isFinite(amount) ? amount : 0;
-  return `${currency}${safe.toLocaleString('en-US', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
+function fmtMoney(val: number, symbol: string): string {
+  const safe = Number.isFinite(val) ? val : 0;
+  return `${symbol}${safe.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   })}`;
 }
 
-function formatDuration(months: number): string {
-  if (months <= 0) return '0 months';
-  const years = Math.floor(months / 12);
-  const remMonths = months % 12;
-  if (years === 0) return `${remMonths} mo`;
-  if (remMonths === 0) return `${years} yr${years === 1 ? '' : 's'}`;
-  return `${years} yr${years === 1 ? '' : 's'} ${remMonths} mo`;
-}
+export default function StudentFinanceRepaymentCalculator() {
+  const [activePreset, setActivePreset] = useState<string>('plan-2-grad');
+  const [loanBalance, setLoanBalance] = useState<number>(45000);
+  const [annualIncome, setAnnualIncome] = useState<number>(38000);
+  const [repaymentThreshold, setRepaymentThreshold] = useState<number>(27295);
+  const [repaymentRatePercent, setRepaymentRatePercent] = useState<number>(9);
+  const [interestRatePercent, setInterestRatePercent] = useState<number>(6.5);
+  const [writeOffYears, setWriteOffYears] = useState<number>(30);
+  const [extraMonthlyPayment, setExtraMonthlyPayment] = useState<number>(0);
+  const [salaryGrowthPercent, setSalaryGrowthPercent] = useState<number>(3.0);
+  const [currencySymbol, setCurrencySymbol] = useState<string>('£');
 
-export function StudentFinanceRepaymentCalculator() {
-  const [inputs, setInputs] = useState<CalculatorInputs>(DEFAULT_INPUTS);
-  const [currency, setCurrency] = useState<CurrencySymbol>('$');
-  const [activePresetId, setActivePresetId] = useState<string>('mid-career');
-  const [copied, setCopied] = useState<boolean>(false);
-
-  const result = useMemo(() => runRepaymentSimulation(inputs), [inputs]);
-
-  const benchmarkRows = useMemo<BenchmarkRow[]>(() => {
-    return BENCHMARK_SALARIES.map((salary) => {
-      const sim = runRepaymentSimulation({
-        ...inputs,
-        annualSalary: salary,
-      });
-      return {
-        salary,
-        assessableIncome: sim.incomeAboveThreshold,
-        monthlyPayment: sim.totalMonthlyPayment,
-        annualPayment: sim.annualTotalRepayment,
-        totalRepaid: sim.totalRepaid,
-        writtenOff: sim.writtenOffBalance,
-        paidOffMonths: sim.monthsToPayoff,
-        paidOffEarly: sim.paidOffEarly,
-      };
-    });
-  }, [inputs]);
-
-  const handleFieldChange = (field: keyof CalculatorInputs, rawValue: string) => {
-    const parsed = rawValue === '' ? 0 : parseFloat(rawValue);
-    const nextValue = Number.isNaN(parsed) ? 0 : parsed;
-    setActivePresetId('custom');
-    setInputs((prev) => ({
-      ...prev,
-      [field]: nextValue,
-    }));
+  const applyPreset = (preset: StudentPreset) => {
+    setActivePreset(preset.id);
+    setLoanBalance(preset.loanBalance);
+    setAnnualIncome(preset.annualIncome);
+    setRepaymentThreshold(preset.repaymentThreshold);
+    setRepaymentRatePercent(preset.repaymentRatePercent);
+    setInterestRatePercent(preset.interestRatePercent);
+    setWriteOffYears(preset.writeOffYears);
+    setExtraMonthlyPayment(preset.extraMonthlyPayment);
+    setSalaryGrowthPercent(preset.salaryGrowthPercent);
+    setCurrencySymbol(preset.currencySymbol);
   };
 
-  const applyPreset = (preset: ScenarioPreset) => {
-    setInputs(preset.inputs);
-    setActivePresetId(preset.id);
-  };
+  const result = useMemo(() => {
+    const startBalance = Math.max(0, loanBalance);
+    const baseIncome = Math.max(0, annualIncome);
+    const threshold = Math.max(0, repaymentThreshold);
+    const repRate = Math.max(0, Math.min(50, repaymentRatePercent)) / 100;
+    const annualRate = Math.max(0, Math.min(30, interestRatePercent)) / 100;
+    const monthlyRate = annualRate / 12;
+    const termYears = Math.max(1, Math.min(50, Math.round(writeOffYears)));
+    const extraMo = Math.max(0, extraMonthlyPayment);
+    const growthRate = Math.max(0, Math.min(15, salaryGrowthPercent)) / 100;
 
-  const handleReset = () => {
-    setInputs(DEFAULT_INPUTS);
-    setActivePresetId('mid-career');
-  };
+    // Year-1 statutory income-based repayment
+    const year1Excess = Math.max(0, baseIncome - threshold);
+    const year1MandatoryAnnual = year1Excess * repRate;
+    const year1MandatoryMonthly = year1MandatoryAnnual / 12;
+    const year1TotalMonthly = startBalance > 0 ? year1MandatoryMonthly + extraMo : 0;
 
-  const handleCopySummary = async () => {
-    const outcomeText = result.paidOffEarly
-      ? `Paid off in ${formatDuration(result.monthsToPayoff)} (${formatMoney(0, currency)} written off)`
-      : `${formatMoney(result.writtenOffBalance, currency)} written off after ${inputs.loanTermYears} years`;
+    let balance = startBalance;
+    let totalRepaid = 0;
+    let totalInterestAccrued = 0;
+    let payoffMonth: number | null = startBalance === 0 ? 0 : null;
+    const snapshots: YearSnapshot[] = [];
 
-    const summaryLines = [
-      'Student Finance Calculator Summary',
-      '----------------------------------',
-      `Loan Balance: ${formatMoney(inputs.loanBalance, currency)}`,
-      `Annual Gross Salary: ${formatMoney(inputs.annualSalary, currency)}`,
-      `Repayment Threshold: ${formatMoney(inputs.repaymentThreshold, currency)}`,
-      `Repayment Rate: ${inputs.repaymentRate}% above threshold`,
-      `Interest Rate: ${inputs.interestRate}% APR`,
-      `Loan Term / Write-Off: ${inputs.loanTermYears} years`,
-      `Extra Monthly Payment: ${formatMoney(inputs.extraMonthlyPayment, currency)}`,
-      '',
-      `Monthly Repayment: ${formatMoney(result.totalMonthlyPayment, currency, 2)}`,
-      `Annual Repayment: ${formatMoney(result.annualTotalRepayment, currency, 0)}`,
-      `Total Repaid: ${formatMoney(result.totalRepaid, currency, 0)}`,
-      `Total Interest Accrued: ${formatMoney(result.totalInterestAccrued, currency, 0)}`,
-      `Projected Outcome: ${outcomeText}`,
-    ].join('\n');
+    for (let yr = 1; yr <= termYears; yr++) {
+      const currentIncome = baseIncome * Math.pow(1 + growthRate, yr - 1);
+      const mandatoryMonthly = Math.max(0, currentIncome - threshold) * repRate / 12;
+      let yrPayment = 0;
+      let yrInterest = 0;
 
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(summaryLines);
-      } else {
-        const textarea = document.createElement('textarea');
-        textarea.value = summaryLines;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
+      for (let m = 1; m <= 12; m++) {
+        if (balance <= 0.005) break;
+        const interestThisMonth = balance * monthlyRate;
+        balance += interestThisMonth;
+        totalInterestAccrued += interestThisMonth;
+        yrInterest += interestThisMonth;
+
+        const scheduled = mandatoryMonthly + extraMo;
+        const actualPayment = Math.min(balance, scheduled);
+        balance -= actualPayment;
+        totalRepaid += actualPayment;
+        yrPayment += actualPayment;
+
+        if (balance <= 0.005 && payoffMonth === null) {
+          balance = 0;
+          payoffMonth = (yr - 1) * 12 + m;
+        }
       }
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
 
-  const activePreset = SCENARIO_PRESETS.find((p) => p.id === activePresetId);
-  const netMonthOnePrincipalDelta = result.totalMonthlyPayment - result.monthOneInterest;
+      if (yr === 1 || yr === 5 || yr === 10 || yr === 20 || yr === termYears) {
+        snapshots.push({
+          year: yr,
+          income: currentIncome,
+          annualPayment: yrPayment,
+          interestCharged: yrInterest,
+          endingBalance: balance,
+        });
+      }
+
+      if (balance <= 0.005) {
+        if (yr !== 1 && yr !== 5 && yr !== 10 && yr !== 20 && yr !== termYears) {
+          snapshots.push({
+            year: yr,
+            income: currentIncome,
+            annualPayment: yrPayment,
+            interestCharged: yrInterest,
+            endingBalance: 0,
+          });
+        }
+        break;
+      }
+    }
+
+    const writtenOffBalance = Math.max(0, balance);
+    const principalCleared = Math.max(0, startBalance - writtenOffBalance);
+
+    return {
+      startBalance,
+      year1MandatoryMonthly,
+      year1MandatoryAnnual,
+      year1TotalMonthly,
+      totalRepaid,
+      totalInterestAccrued,
+      writtenOffBalance,
+      principalCleared,
+      payoffMonth,
+      termYears,
+      snapshots,
+    };
+  }, [
+    loanBalance,
+    annualIncome,
+    repaymentThreshold,
+    repaymentRatePercent,
+    interestRatePercent,
+    writeOffYears,
+    extraMonthlyPayment,
+    salaryGrowthPercent,
+  ]);
+
+  const totalScale = Math.max(1, result.totalRepaid + result.writtenOffBalance);
+  const repaidShare = (result.totalRepaid / totalScale) * 100;
+  const writtenOffShare = (result.writtenOffBalance / totalScale) * 100;
 
   return (
-    <section
-      aria-label="Student Finance Calculator"
-      className="mx-auto w-full max-w-6xl space-y-10 text-slate-900"
-    >
-      {/* Scenario Presets & Currency Selector */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-12">
+      <section className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+        <div className="mb-6 flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Scenario Presets
+            <h2 className="text-lg font-semibold text-slate-900">
+              Student Finance Repayment, Interest & Write-Off Simulator
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              {activePreset
-                ? activePreset.summary
-                : 'Custom parameters active — adjust any input below or pick a benchmark scenario.'}
+            <p className="mt-1 text-sm text-slate-500">
+              Model income-contingent monthly repayments above threshold, interest compounding, voluntary overpayments, and end-of-term write-off.
             </p>
           </div>
-
-          <div
-            role="group"
-            aria-label="Currency selector"
-            className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg border border-slate-200 bg-slate-100 p-1 sm:self-auto"
+          <button
+            type="button"
+            onClick={() => applyPreset(PRESETS[0])}
+            className="self-start rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0"
           >
-            {(['$', '£', '€'] as CurrencySymbol[]).map((sym) => {
-              const isSelected = currency === sym;
+            Reset Preset
+          </button>
+        </div>
+
+        <div className="mb-7">
+          <div className="mb-2 text-xs font-medium text-slate-500">Quick Student Loan Presets</div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {PRESETS.map((preset) => {
+              const isSelected = activePreset === preset.id;
               return (
                 <button
-                  key={sym}
+                  key={preset.id}
                   type="button"
-                  onClick={() => setCurrency(sym)}
-                  className={`min-h-[36px] min-w-[40px] whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                  onClick={() => applyPreset(preset)}
+                  className={`rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
                     isSelected
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-slate-300 hover:bg-slate-100'
                   }`}
                 >
-                  {sym}
+                  <div className="text-xs font-semibold whitespace-nowrap truncate">{preset.label}</div>
+                  <div
+                    className={`mt-0.5 text-[11px] line-clamp-1 ${
+                      isSelected ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    {preset.summary}
+                  </div>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {SCENARIO_PRESETS.map((preset) => {
-            const isActive = activePresetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => applyPreset(preset)}
-                className={`min-h-[44px] whitespace-nowrap rounded-lg border px-4 py-2.5 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
-                  isActive
-                    ? 'border-emerald-700 bg-emerald-50 text-emerald-900'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
-                }`}
-              >
-                <span className="block truncate">{preset.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 2-Column Interactive Calculator */}
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-        {/* Left Column: Inputs */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-            <h2 className="text-lg font-semibold text-slate-900">
-              Loan &amp; Income Inputs
-            </h2>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="min-h-[36px] shrink-0 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-            >
-              Reset
-            </button>
-          </div>
-
-          <div className="mt-5 space-y-4">
-            {/* Total Loan Balance */}
-            <div>
-              <div className="flex items-baseline justify-between gap-2">
-                <label
-                  htmlFor="sf-loan-balance"
-                  className="text-sm font-medium text-slate-800"
-                >
-                  Total Loan Balance
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="sf-balance" className="block text-xs font-medium text-slate-700">
+                  Starting Loan Balance
                 </label>
-                <span className="font-mono text-xs tabular-nums text-slate-500">
-                  {formatMoney(inputs.loanBalance, currency)}
-                </span>
+                <div className="mt-1.5 flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-slate-900 focus-within:ring-1 focus-within:ring-slate-900">
+                  <select
+                    aria-label="Currency symbol"
+                    value={currencySymbol}
+                    onChange={(e) => setCurrencySymbol(e.target.value)}
+                    className="border-r border-slate-200 bg-slate-50 px-2.5 py-2 text-sm font-medium text-slate-700 rounded-l-lg"
+                  >
+                    <option value="£">£</option>
+                    <option value="$">$</option>
+                    <option value="€">€</option>
+                    <option value="A$">A$</option>
+                  </select>
+                  <input
+                    id="sf-balance"
+                    type="number"
+                    min={0}
+                    step={1000}
+                    value={loanBalance}
+                    onChange={(e) => {
+                      setActivePreset('custom');
+                      setLoanBalance(Math.max(0, Number(e.target.value) || 0));
+                    }}
+                    className="w-full px-3 py-2 text-sm font-mono tabular-nums text-slate-900 focus:outline-none rounded-r-lg"
+                  />
+                </div>
               </div>
-              <div className="relative mt-1.5">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-mono text-sm text-slate-500"
-                >
-                  {currency}
-                </span>
+
+              <div>
+                <label htmlFor="sf-income" className="block text-xs font-medium text-slate-700">
+                  Annual Gross Income ({currencySymbol})
+                </label>
                 <input
-                  id="sf-loan-balance"
+                  id="sf-income"
                   type="number"
                   min={0}
-                  max={500000}
-                  step={500}
-                  value={inputs.loanBalance || ''}
-                  onChange={(e) => handleFieldChange('loanBalance', e.target.value)}
-                  className="h-11 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3.5 font-mono text-sm tabular-nums text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+                  step={1000}
+                  value={annualIncome}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setAnnualIncome(Math.max(0, Number(e.target.value) || 0));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900"
                 />
               </div>
             </div>
 
-            {/* Annual Gross Salary */}
-            <div>
-              <div className="flex items-baseline justify-between gap-2">
-                <label
-                  htmlFor="sf-annual-salary"
-                  className="text-sm font-medium text-slate-800"
-                >
-                  Annual Gross Salary
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="sf-threshold" className="block text-xs font-medium text-slate-700">
+                  Repayment Threshold ({currencySymbol}/yr)
                 </label>
-                <span className="font-mono text-xs tabular-nums text-slate-500">
-                  {formatMoney(inputs.annualSalary, currency)}/yr
-                </span>
-              </div>
-              <div className="relative mt-1.5">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-mono text-sm text-slate-500"
-                >
-                  {currency}
-                </span>
-                <input
-                  id="sf-annual-salary"
-                  type="number"
-                  min={0}
-                  max={1000000}
-                  step={500}
-                  value={inputs.annualSalary || ''}
-                  onChange={(e) => handleFieldChange('annualSalary', e.target.value)}
-                  className="h-11 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3.5 font-mono text-sm tabular-nums text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
-                />
-              </div>
-            </div>
-
-            {/* Repayment Threshold */}
-            <div>
-              <div className="flex items-baseline justify-between gap-2">
-                <label
-                  htmlFor="sf-threshold"
-                  className="text-sm font-medium text-slate-800"
-                >
-                  Repayment Threshold
-                </label>
-                <span className="font-mono text-xs tabular-nums text-slate-500">
-                  {formatMoney(inputs.repaymentThreshold, currency)}/yr
-                </span>
-              </div>
-              <div className="relative mt-1.5">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-mono text-sm text-slate-500"
-                >
-                  {currency}
-                </span>
                 <input
                   id="sf-threshold"
                   type="number"
                   min={0}
-                  max={500000}
                   step={250}
-                  value={inputs.repaymentThreshold || ''}
-                  onChange={(e) =>
-                    handleFieldChange('repaymentThreshold', e.target.value)
-                  }
-                  className="h-11 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3.5 font-mono text-sm tabular-nums text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+                  value={repaymentThreshold}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setRepaymentThreshold(Math.max(0, Number(e.target.value) || 0));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="sf-rep-pct" className="block text-xs font-medium text-slate-700">
+                  Repayment % Above Threshold
+                </label>
+                <input
+                  id="sf-rep-pct"
+                  type="number"
+                  min={0}
+                  max={50}
+                  step={0.5}
+                  value={repaymentRatePercent}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setRepaymentRatePercent(Math.max(0, Number(e.target.value) || 0));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900"
                 />
               </div>
             </div>
 
-            {/* Repayment Rate & Interest Rate side-by-side */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label
-                  htmlFor="sf-repayment-rate"
-                  className="block text-sm font-medium text-slate-800"
-                >
-                  Repayment Rate (% above)
-                </label>
-                <div className="relative mt-1.5">
-                  <input
-                    id="sf-repayment-rate"
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={0.5}
-                    value={inputs.repaymentRate || ''}
-                    onChange={(e) => handleFieldChange('repaymentRate', e.target.value)}
-                    className="h-11 w-full rounded-lg border border-slate-300 bg-white pl-3.5 pr-8 font-mono text-sm tabular-nums text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center font-mono text-sm text-slate-500"
-                  >
-                    %
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="sf-interest-rate"
-                  className="block text-sm font-medium text-slate-800"
-                >
+                <label htmlFor="sf-interest" className="block text-xs font-medium text-slate-700">
                   Annual Interest Rate (%)
                 </label>
-                <div className="relative mt-1.5">
-                  <input
-                    id="sf-interest-rate"
-                    type="number"
-                    min={0}
-                    max={50}
-                    step={0.1}
-                    value={inputs.interestRate || ''}
-                    onChange={(e) => handleFieldChange('interestRate', e.target.value)}
-                    className="h-11 w-full rounded-lg border border-slate-300 bg-white pl-3.5 pr-8 font-mono text-sm tabular-nums text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center font-mono text-sm text-slate-500"
-                  >
-                    %
-                  </span>
-                </div>
+                <input
+                  id="sf-interest"
+                  type="number"
+                  min={0}
+                  max={25}
+                  step={0.1}
+                  value={interestRatePercent}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setInterestRatePercent(Math.max(0, Number(e.target.value) || 0));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900"
+                />
               </div>
-            </div>
 
-            {/* Loan Term / Write-Off Years & Optional Extra Payment */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label
-                  htmlFor="sf-term-years"
-                  className="block text-sm font-medium text-slate-800"
-                >
+                <label htmlFor="sf-term" className="block text-xs font-medium text-slate-700">
                   Write-Off Term (Years)
                 </label>
-                <div className="relative mt-1.5">
-                  <input
-                    id="sf-term-years"
-                    type="number"
-                    min={1}
-                    max={60}
-                    step={1}
-                    value={inputs.loanTermYears || ''}
-                    onChange={(e) => handleFieldChange('loanTermYears', e.target.value)}
-                    className="h-11 w-full rounded-lg border border-slate-300 bg-white pl-3.5 pr-12 font-mono text-sm tabular-nums text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs text-slate-500"
-                  >
-                    yrs
-                  </span>
-                </div>
+                <input
+                  id="sf-term"
+                  type="number"
+                  min={1}
+                  max={50}
+                  step={1}
+                  value={writeOffYears}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setWriteOffYears(Math.max(1, Number(e.target.value) || 30));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900"
+                />
               </div>
+            </div>
 
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label
-                  htmlFor="sf-extra-payment"
-                  className="block text-sm font-medium text-slate-800"
-                >
-                  Extra Monthly Payment
+                <label htmlFor="sf-extra" className="block text-xs font-medium text-slate-700">
+                  Extra Voluntary Payment ({currencySymbol}/mo)
                 </label>
-                <div className="relative mt-1.5">
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-mono text-sm text-slate-500"
-                  >
-                    {currency}
-                  </span>
-                  <input
-                    id="sf-extra-payment"
-                    type="number"
-                    min={0}
-                    max={50000}
-                    step={25}
-                    value={inputs.extraMonthlyPayment || ''}
-                    onChange={(e) =>
-                      handleFieldChange('extraMonthlyPayment', e.target.value)
-                    }
-                    className="h-11 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3.5 font-mono text-sm tabular-nums text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
-                  />
-                </div>
+                <input
+                  id="sf-extra"
+                  type="number"
+                  min={0}
+                  step={25}
+                  value={extraMonthlyPayment}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setExtraMonthlyPayment(Math.max(0, Number(e.target.value) || 0));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900"
+                />
               </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Right Column: Outputs & Analysis */}
-        <div className="space-y-6 lg:col-span-7">
-          {/* Primary Hero Card */}
-          <div className="rounded-xl border border-slate-900 bg-slate-900 p-6 text-white">
-            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-slate-300">
-                  Projected Monthly Repayment
-                </p>
-                <p className="mt-2 font-mono text-4xl font-semibold tracking-tight tabular-nums text-white sm:text-5xl">
-                  {formatMoney(result.totalMonthlyPayment, currency, 2)}
-                </p>
-                <p className="mt-2 text-sm text-slate-300">
-                  {result.incomeAboveThreshold <= 0 && inputs.extraMonthlyPayment <= 0
-                    ? 'Salary is at or below threshold — mandatory deduction is zero.'
-                    : inputs.extraMonthlyPayment > 0
-                      ? `${formatMoney(result.monthlyMandatoryRepayment, currency, 2)} mandatory + ${formatMoney(inputs.extraMonthlyPayment, currency, 2)} extra`
-                      : `Based on ${formatMoney(result.incomeAboveThreshold, currency)}/yr above threshold`}
-                </p>
-              </div>
-
-              <div className="border-t border-slate-700 pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-                <p className="text-sm font-medium text-slate-300">
-                  Annual Repayment
-                </p>
-                <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-emerald-400">
-                  {formatMoney(result.annualTotalRepayment, currency, 0)}
-                </p>
-                <p className="mt-1 text-xs text-slate-400 tabular-nums">
-                  {result.paidOffEarly
-                    ? `Clears balance in ${formatDuration(result.monthsToPayoff)}`
-                    : `Runs full ${inputs.loanTermYears}-year term`}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-800 pt-4">
-              <button
-                type="button"
-                onClick={handleCopySummary}
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-              >
-                <svg
-                  className="h-4 w-4 shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  {copied ? (
-                    <polyline points="20 6 9 17 4 12" />
-                  ) : (
-                    <>
-                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                    </>
-                  )}
-                </svg>
-                <span>{copied ? 'Summary Copied' : 'Copy Summary'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleReset}
-                className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
-              >
-                Reset Defaults
-              </button>
-            </div>
-          </div>
-
-          {/* Secondary Mini-Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-medium text-slate-500">Total Repaid</p>
-              <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-slate-900">
-                {formatMoney(result.totalRepaid, currency)}
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                Over {formatDuration(result.monthsToPayoff)}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-medium text-slate-500">
-                Total Interest Accrued
-              </p>
-              <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-slate-900">
-                {formatMoney(result.totalInterestAccrued, currency)}
-              </p>
-              <p className="mt-1 text-xs text-slate-600 tabular-nums">
-                {formatMoney(result.monthOneInterest, currency, 2)} in month 1
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-medium text-slate-500">
-                {result.paidOffEarly ? 'Paid Off Balance' : 'Written-Off at End'}
-              </p>
-              <p
-                className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums ${
-                  result.paidOffEarly ? 'text-emerald-700' : 'text-slate-900'
-                }`}
-              >
-                {formatMoney(result.writtenOffBalance, currency)}
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                {result.paidOffEarly
-                  ? `Cleared at ${formatDuration(result.monthsToPayoff)}`
-                  : `Cancelled after ${inputs.loanTermYears} years`}
-              </p>
-            </div>
-          </div>
-
-          {/* Stacked Horizontal Visual Breakdown Bar */}
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900">
-                Lifetime Balance Breakdown
-              </h3>
-              <span className="font-mono text-xs tabular-nums text-slate-500">
-                Principal + Interest = {formatMoney(result.totalObligation, currency)}
-              </span>
-            </div>
-
-            <div
-              role="img"
-              aria-label={`Lifetime breakdown: ${result.principalSharePct.toFixed(1)}% principal paid, ${result.interestSharePct.toFixed(1)}% interest paid, ${result.writtenOffSharePct.toFixed(1)}% written off`}
-              className="mt-4 flex h-5 w-full overflow-hidden rounded-md bg-slate-100"
-            >
-              {result.principalSharePct > 0 && (
-                <div
-                  style={{ width: `${result.principalSharePct}%` }}
-                  className="bg-emerald-600 transition-all duration-200"
-                  title={`Principal Repaid: ${formatMoney(result.principalPaid, currency)}`}
+                <label htmlFor="sf-growth" className="block text-xs font-medium text-slate-700">
+                  Annual Salary Growth (%)
+                </label>
+                <input
+                  id="sf-growth"
+                  type="number"
+                  min={0}
+                  max={15}
+                  step={0.5}
+                  value={salaryGrowthPercent}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setSalaryGrowthPercent(Math.max(0, Number(e.target.value) || 0));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono tabular-nums text-slate-900"
                 />
-              )}
-              {result.interestSharePct > 0 && (
-                <div
-                  style={{ width: `${result.interestSharePct}%` }}
-                  className="bg-amber-500 transition-all duration-200"
-                  title={`Interest Paid: ${formatMoney(result.interestPaid, currency)}`}
-                />
-              )}
-              {result.writtenOffSharePct > 0 && (
-                <div
-                  style={{ width: `${result.writtenOffSharePct}%` }}
-                  className="bg-slate-400 transition-all duration-200"
-                  title={`Written Off: ${formatMoney(result.writtenOffBalance, currency)}`}
-                />
-              )}
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 text-xs sm:grid-cols-3">
-              <div className="flex items-center justify-between gap-2 sm:block">
-                <div className="flex items-center gap-2 text-slate-600">
-                  <span
-                    aria-hidden="true"
-                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-xs bg-emerald-600"
-                  />
-                  <span>Principal Paid</span>
-                </div>
-                <p className="mt-0.5 font-mono font-semibold tabular-nums text-slate-900">
-                  {formatMoney(result.principalPaid, currency)} (
-                  {result.principalSharePct.toFixed(1)}%)
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 sm:block">
-                <div className="flex items-center gap-2 text-slate-600">
-                  <span
-                    aria-hidden="true"
-                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-xs bg-amber-500"
-                  />
-                  <span>Interest Paid</span>
-                </div>
-                <p className="mt-0.5 font-mono font-semibold tabular-nums text-slate-900">
-                  {formatMoney(result.interestPaid, currency)} (
-                  {result.interestSharePct.toFixed(1)}%)
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 sm:block">
-                <div className="flex items-center gap-2 text-slate-600">
-                  <span
-                    aria-hidden="true"
-                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-xs bg-slate-400"
-                  />
-                  <span>Written Off</span>
-                </div>
-                <p className="mt-0.5 font-mono font-semibold tabular-nums text-slate-900">
-                  {formatMoney(result.writtenOffBalance, currency)} (
-                  {result.writtenOffSharePct.toFixed(1)}%)
-                </p>
               </div>
             </div>
           </div>
 
-          {/* Step-by-Step Formula Breakdown */}
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h3 className="text-sm font-semibold text-slate-900">
-              Step-by-Step Calculation Trace
-            </h3>
-            <dl className="mt-3 divide-y divide-slate-100 text-sm">
-              <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-slate-600">
-                  1. Assessable income above threshold (
-                  {formatMoney(inputs.annualSalary, currency)} −{' '}
-                  {formatMoney(inputs.repaymentThreshold, currency)})
-                </dt>
-                <dd className="shrink-0 font-mono font-medium tabular-nums text-slate-900">
-                  {formatMoney(result.incomeAboveThreshold, currency)}
-                </dd>
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 lg:col-span-7">
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-slate-200 pb-4">
+                <div>
+                  <div className="text-xs font-medium text-slate-500">
+                    Year 1 Monthly Repayment ({extraMonthlyPayment > 0 ? 'Incl. Extra' : 'Statutory'})
+                  </div>
+                  <div className="mt-1 text-3xl font-bold tracking-tight font-mono tabular-nums text-slate-900 sm:text-4xl">
+                    {fmtMoney(result.year1TotalMonthly, currencySymbol)}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs text-slate-500">Year 1 Annual Repayment</div>
+                  <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-sky-700">
+                    {fmtMoney(result.year1MandatoryAnnual + extraMonthlyPayment * 12, currencySymbol)}/yr
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-slate-600">
-                  2. Annual mandatory deduction ({inputs.repaymentRate}% of{' '}
-                  {formatMoney(result.incomeAboveThreshold, currency)})
-                </dt>
-                <dd className="shrink-0 font-mono font-medium tabular-nums text-slate-900">
-                  {formatMoney(result.annualMandatoryRepayment, currency, 2)}
-                </dd>
+              <div className="mt-5 grid grid-cols-2 gap-4 border-b border-slate-200 pb-5 sm:grid-cols-3">
+                <div>
+                  <div className="text-xs text-slate-500">Lifetime Total Repaid</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-slate-900">
+                    {fmtMoney(result.totalRepaid, currencySymbol)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">Total Interest Accrued</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-amber-700">
+                    {fmtMoney(result.totalInterestAccrued, currencySymbol)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">
+                    {result.payoffMonth !== null ? 'Cleared In' : `Written Off (Yr ${result.termYears})`}
+                  </div>
+                  <div
+                    className={`mt-1 text-base font-semibold font-mono tabular-nums ${
+                      result.payoffMonth !== null ? 'text-emerald-700' : 'text-sky-700'
+                    }`}
+                  >
+                    {result.payoffMonth !== null
+                      ? `${(result.payoffMonth / 12).toFixed(1)} yrs`
+                      : fmtMoney(result.writtenOffBalance, currencySymbol)}
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-slate-600">
-                  3. Monthly mandatory + extra payment (÷ 12 +{' '}
-                  {formatMoney(inputs.extraMonthlyPayment, currency)})
-                </dt>
-                <dd className="shrink-0 font-mono font-medium tabular-nums text-slate-900">
-                  {formatMoney(result.totalMonthlyPayment, currency, 2)}
-                </dd>
-              </div>
-
-              <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-slate-600">
-                  4. Month 1 interest charge ({inputs.interestRate}% ÷ 12 on{' '}
-                  {formatMoney(inputs.loanBalance, currency)})
-                </dt>
-                <dd className="shrink-0 font-mono font-medium tabular-nums text-slate-900">
-                  {formatMoney(result.monthOneInterest, currency, 2)}{' '}
-                  <span className="text-xs text-slate-500">
-                    ({netMonthOnePrincipalDelta >= 0 ? 'reduces principal' : 'balance grows'})
+              <div className="mt-5">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-700">
+                    Repaid vs. Written-Off Outcome Over {result.termYears} Years
                   </span>
-                </dd>
+                  <span className="font-mono tabular-nums text-slate-500">
+                    {repaidShare.toFixed(1)}% paid
+                  </span>
+                </div>
+                <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    style={{ width: `${repaidShare}%` }}
+                    className="bg-slate-900 transition-all duration-200"
+                    title={`Total Repaid: ${fmtMoney(result.totalRepaid, currencySymbol)}`}
+                  />
+                  <div
+                    style={{ width: `${writtenOffShare}%` }}
+                    className="bg-emerald-500 transition-all duration-200"
+                    title={`Written-Off Balance: ${fmtMoney(result.writtenOffBalance, currencySymbol)}`}
+                  />
+                </div>
+                <div className="mt-2 flex flex-wrap gap-5 text-xs text-slate-600">
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-sm bg-slate-900" />
+                    <span>Total Repaid ({fmtMoney(result.totalRepaid, currencySymbol)})</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500" />
+                    <span>Written Off ({fmtMoney(result.writtenOffBalance, currencySymbol)})</span>
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-slate-600">
-                  5. Outcome at {inputs.loanTermYears}-year mark
-                </dt>
-                <dd className="shrink-0 font-mono font-semibold tabular-nums text-emerald-700">
-                  {result.paidOffEarly
-                    ? `Paid in ${formatDuration(result.monthsToPayoff)}`
-                    : `${formatMoney(result.writtenOffBalance, currency)} written off`}
-                </dd>
+              <div className="mt-5 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-100 text-[11px] font-semibold text-slate-600">
+                    <tr>
+                      <th className="px-3 py-2">Year</th>
+                      <th className="px-3 py-2 text-right">Est. Salary</th>
+                      <th className="px-3 py-2 text-right">Paid / Yr</th>
+                      <th className="px-3 py-2 text-right">Interest / Yr</th>
+                      <th className="px-3 py-2 text-right">End Balance</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                    {result.snapshots.map((row) => (
+                      <tr key={row.year}>
+                        <td className="px-3 py-2 font-semibold text-slate-900">Yr {row.year}</td>
+                        <td className="px-3 py-2 text-right">{fmtMoney(row.income, currencySymbol)}</td>
+                        <td className="px-3 py-2 text-right">{fmtMoney(row.annualPayment, currencySymbol)}</td>
+                        <td className="px-3 py-2 text-right text-amber-700">
+                          {fmtMoney(row.interestCharged, currencySymbol)}
+                        </td>
+                        <td className="px-3 py-2 text-right font-semibold text-slate-900">
+                          {fmtMoney(row.endingBalance, currencySymbol)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            </dl>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Quick Answer & Formula Box (AEO — 45–60 words) */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="text-lg font-semibold text-slate-900">
-          Quick Answer: How Student Finance Repayments Work
-        </h2>
-        <p className="mt-2.5 max-w-4xl text-base leading-relaxed text-slate-700">
-          A student finance calculator estimates income-contingent loan deductions by
-          applying your repayment rate only to earnings above the annual threshold,
-          then projecting monthly interest and write-offs over the loan term.
-          Formula: Monthly Repayment = ((Annual Gross Salary − Repayment Threshold)
-          × Repayment Rate) ÷ 12. Earn below the threshold and your required
-          payment is zero.
-        </p>
-      </div>
-
-      {/* Reference Comparison Table (GEO/AIO) */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Salary Tier Repayment Benchmark
+      <article className="mx-auto max-w-4xl space-y-8 text-slate-700 leading-relaxed">
+        <section className="space-y-3">
+          <h2 className="text-2xl font-bold text-slate-900">
+            How Does a Student Finance Calculator Estimate Repayments and Write-Offs?
           </h2>
-          <p className="text-xs text-slate-500 tabular-nums">
-            Modeled for {formatMoney(inputs.loanBalance, currency)} balance ·{' '}
-            {formatMoney(inputs.repaymentThreshold, currency)} threshold ·{' '}
-            {inputs.repaymentRate}% rate · {inputs.interestRate}% APR ·{' '}
-            {inputs.loanTermYears} yrs
+          <p className="text-base text-slate-700">
+            An income-contingent student finance calculator determines your monthly repayment from
+            the portion of annual gross salary above your plan's repayment threshold, multiplied by
+            the statutory repayment percentage (typically 9% or 10%) and divided by 12. It then
+            simulates monthly interest accrual and salary growth over your write-off term to show
+            whether you clear the balance early or have the remainder forgiven.
           </p>
-        </div>
-
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-xs font-semibold text-slate-600">
-                <th className="py-3 pr-4">Annual Gross Salary</th>
-                <th className="px-4 py-3 text-right">Income Over Threshold</th>
-                <th className="px-4 py-3 text-right">Monthly Payment</th>
-                <th className="px-4 py-3 text-right">Annual Payment</th>
-                <th className="px-4 py-3 text-right">Total Repaid</th>
-                <th className="py-3 pl-4 text-right">Term Outcome</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {benchmarkRows.map((row) => (
-                <tr key={row.salary} className="hover:bg-slate-50/80">
-                  <td className="py-3 pr-4 font-mono font-medium tabular-nums text-slate-900">
-                    {formatMoney(row.salary, currency)}
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
-                    {formatMoney(row.assessableIncome, currency)}
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono font-medium tabular-nums text-slate-900">
-                    {formatMoney(row.monthlyPayment, currency, 2)}
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
-                    {formatMoney(row.annualPayment, currency)}
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
-                    {formatMoney(row.totalRepaid, currency)}
-                  </td>
-                  <td className="py-3 pl-4 text-right font-mono tabular-nums">
-                    {row.paidOffEarly ? (
-                      <span className="font-medium text-emerald-700">
-                        Paid in {formatDuration(row.paidOffMonths)}
-                      </span>
-                    ) : (
-                      <span className="text-slate-600">
-                        {formatMoney(row.writtenOff, currency)} written off
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Verification Disclaimer & 5 Question-Based FAQs */}
-      <div className="space-y-6 rounded-xl border border-slate-200 bg-white p-6">
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-          <strong className="font-semibold text-slate-800">
-            Projection Disclaimer:
-          </strong>{' '}
-          This student finance calculator models monthly compounding interest and
-          constant salary, threshold, and rate assumptions across your chosen term.
-          Actual payroll deductions and write-off balances vary when thresholds adjust
-          for inflation, interest rates fluctuate, or your income changes over time.
-        </div>
-
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">
-            Frequently Asked Questions
-          </h2>
-          <div className="mt-4 divide-y divide-slate-200">
-            {FAQ_ITEMS.map((faq) => (
-              <div key={faq.question} className="py-4 first:pt-2 last:pb-0">
-                <h3 className="text-base font-semibold text-slate-900">
-                  {faq.question}
-                </h3>
-                <p className="mt-1.5 max-w-4xl text-sm leading-relaxed text-slate-600">
-                  {faq.answer}
-                </p>
-              </div>
-            ))}
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-800 sm:text-sm">
+            Monthly Repayment = max(0, (Annual Gross Income − Repayment Threshold) × Repayment % /
+            12) + Extra Payment
           </div>
-        </div>
-      </div>
-    </section>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            How Student Finance Repayments & Interest Work Step by Step
+          </h2>
+          <p>
+            Unlike traditional personal loans or mortgages, income-contingent student loans tie your
+            required monthly payment to earnings rather than loan size. Using a{' '}
+            <strong>student finance calculator</strong> helps graduates decide whether extra
+            voluntary overpayments save real money or simply reduce a balance that would have been
+            written off anyway.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 1: Compute Discretionary Income Above the Threshold
+          </h3>
+          <p>
+            You only pay toward an income-contingent student loan when gross income exceeds the
+            statutory threshold (such as £27,295 for UK Plan 2 or £25,000 for UK Plan 5). If you
+            earn £38,000 against a £27,295 threshold, only the £10,705 excess counts toward
+            repayment. Earning below the threshold sets mandatory repayments to zero, though
+            interest continues compounding on the principal.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 2: Multiply Excess Income by the Statutory Repayment Rate
+          </h3>
+          <p>
+            Multiply excess earnings by your plan's repayment rate (9% for UK undergraduate plans,
+            6% for UK postgraduate loans, or 10% for many US income-driven repayment frameworks) and
+            divide by 12. That deduction comes automatically through payroll, meaning a £45,000
+            balance and a £90,000 balance produce the exact same monthly payroll deduction at any
+            given salary.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 3: Compound Monthly Interest Against Annual Salary Growth
+          </h3>
+          <p>
+            Each month, one-twelfth of the annual interest rate accrues on the outstanding balance,
+            while your payroll payment reduces it. If annual interest exceeds annual repayments—a
+            common occurrence for early-career graduates—the balance grows during your twenties. As
+            wages rise with career progression and inflation, repayments eventually outpace interest
+            or hit the 20-, 30-, or 40-year write-off date.
+          </p>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            Three Worked Student Finance Scenarios with Exact Numbers
+          </h2>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 1: Mid-Income UK Plan 2 Graduate (£45,000 Balance, £38,000 Starting Salary)
+          </h3>
+          <p>
+            With a £27,295 threshold and 9% repayment rate, Year 1 excess income is £38,000 −
+            £27,295 = £10,705. Nine percent of £10,705 equals £963.45 per year, or £80.29 per
+            month. Meanwhile, 6.5% interest on £45,000 adds roughly £2,925 in Year 1—more than triple
+            the annual payment. Even with 3% annual salary growth over 30 years, the borrower repays
+            £72,499 total and still sees a remaining balance written off at Year 30, making voluntary
+            overpayments mathematically counterproductive.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 2: High-Earning Professional (£45,000 Balance, £75,000 Starting Salary + £200 Extra)
+          </h3>
+          <p>
+            At £75,000 starting income above a £27,295 threshold, mandatory repayments jump to 9% of
+            £47,705 = £4,293.45 per year (£357.79/month). Adding £200/month in voluntary payments
+            raises Year 1 outflow to £557.79/month (£6,693.45/year), clearing the £45,000 balance
+            plus interest completely in roughly 8.3 years and saving thousands in compounded
+            interest before write-off.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 3: US Income-Driven Style Plan ($40,000 Balance, $58,000 Income, 10% Rate)
+          </h3>
+          <p>
+            Against a $22,000 poverty-indexed threshold, discretionary income equals $36,000. At a
+            10% repayment factor, Year 1 mandatory payments equal $3,600/year ($300.00/month). Adding
+            $50/month voluntary extra ($350/month total) at 5.5% interest and 3% wage growth clears
+            the entire $40,000 balance in roughly 10.6 years—well ahead of the 20-year forgiveness
+            mark.
+          </p>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            Student Loan Plan Threshold & Write-Off Comparison Table
+          </h2>
+          <p>
+            Compare standard parameters across major income-contingent student finance frameworks to
+            configure the calculator inputs accurately for your cohort.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="bg-slate-100 text-xs font-semibold text-slate-700">
+                <tr>
+                  <th className="px-4 py-3">Student Loan Plan</th>
+                  <th className="px-4 py-3 text-right">Threshold</th>
+                  <th className="px-4 py-3 text-right">Repayment %</th>
+                  <th className="px-4 py-3 text-right">Write-Off Term</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 bg-white font-mono tabular-nums text-xs sm:text-sm">
+                <tr>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">UK Plan 2 (2012–2022)</td>
+                  <td className="px-4 py-3 text-right">£27,295/yr</td>
+                  <td className="px-4 py-3 text-right">9.0%</td>
+                  <td className="px-4 py-3 text-right">30 Years</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">UK Plan 5 (2023+ Eng)</td>
+                  <td className="px-4 py-3 text-right">£25,000/yr</td>
+                  <td className="px-4 py-3 text-right">9.0%</td>
+                  <td className="px-4 py-3 text-right">40 Years</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">UK Plan 1 (Pre-2012)</td>
+                  <td className="px-4 py-3 text-right">£24,990/yr</td>
+                  <td className="px-4 py-3 text-right">9.0%</td>
+                  <td className="px-4 py-3 text-right">25 Years / Age 65</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">UK Postgraduate Master/PhD</td>
+                  <td className="px-4 py-3 text-right">£21,000/yr</td>
+                  <td className="px-4 py-3 text-right">6.0%</td>
+                  <td className="px-4 py-3 text-right">30 Years</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-sans font-medium text-slate-900">US IDR / SAVE Benchmark</td>
+                  <td className="px-4 py-3 text-right">150%–225% FPL</td>
+                  <td className="px-4 py-3 text-right">5.0% – 10.0%</td>
+                  <td className="px-4 py-3 text-right">20 – 25 Years</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            Common Student Finance Mistakes & Overpayment Rules
+          </h2>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Do Not Overpay If You Will Never Clear the Balance Before Write-Off
+          </h3>
+          <p>
+            This is the single most expensive misconception among graduates using a student finance
+            calculator. If your career earnings trajectory leaves an unpaid balance at Year 30 or
+            Year 40, every voluntary £1,000 overpayment reduces your written-off balance rather than
+            reducing your mandatory monthly payroll deductions—meaning you effectively gave away
+            £1,000 that would have been forgiven. Only make extra payments if projections clearly
+            show you will repay the entire loan early.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Understand That Borrowing More Does Not Raise Monthly Payments
+          </h3>
+          <p>
+            For borrowers who do not pay off their balance in full before the write-off date, a
+            higher tuition or maintenance loan does not increase monthly payroll deductions—because
+            payments depend exclusively on income above threshold. Only high earners who clear 100%
+            of principal and interest feel the marginal cost of extra borrowing.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Verify Threshold Indexing vs. Nominal Salary Growth
+          </h3>
+          <p>
+            When governments freeze repayment thresholds in nominal terms while wages rise with
+            inflation, "fiscal drag" pulls a larger share of graduate income above the threshold
+            each year. Testing 2% to 4% salary growth against a static threshold shows the upper
+            bound of lifetime repayments.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Account for Combined Postgraduate Stacking and Bonus Payroll Months
+          </h3>
+          <p>
+            If you hold both an undergraduate loan (9% above threshold) and a UK postgraduate loan
+            (6% above £21,000), payroll deducts both concurrently—resulting in a combined 15%
+            marginal deduction above the higher threshold on top of income tax and social
+            insurance. Likewise, because PAYE student loan deductions are assessed per pay period
+            rather than cumulatively across the year, receiving an annual commission or signing
+            bonus in a single month can trigger an oversized deduction that month; borrowers whose
+            total annual income finishes below the yearly threshold can reclaim over-deducted
+            amounts after tax year-end.
+          </p>
+        </section>
+
+        <section className="space-y-5 border-t border-slate-200 pt-8">
+          <h2 className="text-xl font-bold text-slate-900">
+            Frequently Asked Questions About the Student Finance Calculator
+          </h2>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              1. How much are student loan repayments per month on a £35,000 or £40,000 salary?
+            </h3>
+            <p className="mt-1 text-sm">
+              Under UK Plan 2 (£27,295 threshold, 9% rate), earning £35,000 results in 9% of £7,705
+              = £693.45 per year (£57.79 per month). Earning £40,000 results in 9% of £12,705 =
+              £1,143.45 per year (£95.29 per month). Under Plan 5 (£25,000 threshold), £40,000 pays
+              £112.50 per month.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              2. Should I pay off my student loan early with savings?
+            </h3>
+            <p className="mt-1 text-sm">
+              You should only pay off an income-contingent student loan early if your projected
+              earnings guarantee you will repay 100% of the loan plus interest before the 30- or
+              40-year write-off—and the loan's interest rate exceeds what you can earn after tax in
+              savings or index funds. Otherwise, voluntary payments are money lost to reduced
+              write-off.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              3. Does student finance affect my credit score or mortgage borrowing?
+            </h3>
+            <p className="mt-1 text-sm">
+              In the UK, student loans do not appear on standard credit reference files and do not
+              damage your credit score. However, mortgage lenders factor monthly PAYE student loan
+              deductions into affordability stress tests, slightly reducing maximum mortgage size in
+              proportion to the monthly deduction.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              4. What happens to my repayments if my salary drops or I take a career break?
+            </h3>
+            <p className="mt-1 text-sm">
+              Because repayments are collected proportionally on earnings above the threshold, your
+              monthly payments automatically drop—or fall to £0—if your income decreases below the
+              threshold during parental leave, part-time work, or unemployment. Interest still
+              accrues during pauses, and the write-off clock continues ticking.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              5. How is student loan interest calculated if it changes with RPI inflation?
+            </h3>
+            <p className="mt-1 text-sm">
+              On UK Plan 2, interest runs at RPI + 3% while studying and scales between RPI and RPI
+              + 3% depending on post-graduation income, whereas Plan 5 tracks RPI + 0%. Entering your
+              expected average nominal rate (for instance 4.3% to 6.5%) lets you test realistic
+              compounding scenarios over the full repayment horizon.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              6. What is the difference between Plan 2 (30 years) and Plan 5 (40 years)?
+            </h3>
+            <p className="mt-1 text-sm">
+              Plan 5 lowered the repayment threshold from £27,295 to £25,000, removed the real
+              RPI + 3% interest surcharge (charging RPI only), and extended the write-off period from
+              30 years to 40 years. Lower- and middle-earning graduates generally pay more in total
+              under Plan 5, while high earners save due to lower interest.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              7. Are written-off student loan balances taxed at the end of the term?
+            </h3>
+            <p className="mt-1 text-sm">
+              In the UK Student Loans Company system, any balance remaining after the 25-, 30-, or
+              40-year write-off period is cancelled completely tax-free. In the United States,
+              taxability of forgiven income-driven repayment balances depends on active federal tax
+              legislation at the time of forgiveness—so consult a tax advisor for US IDR plans.
+            </p>
+          </div>
+        </section>
+      </article>
+    </div>
   );
 }
-
-export default StudentFinanceRepaymentCalculator;

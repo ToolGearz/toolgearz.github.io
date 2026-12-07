@@ -1,558 +1,659 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState, useMemo } from 'react';
 
 interface ColaPreset {
   id: string;
-  year: string;
-  rate: number;
-  partB: number;
   label: string;
+  summary: string;
+  currentMonthlyBenefit: number;
+  colaPercent: number;
+  medicarePartBPremium: number;
+  taxWithholdingPercent: number;
 }
 
-const COLA_PRESETS: ColaPreset[] = [
-  { id: '2023', year: '2023', rate: 8.7, partB: 164.9, label: '2023 Official (8.7%)' },
-  { id: '2022', year: '2022', rate: 5.9, partB: 170.1, label: '2022 Official (5.9%)' },
-  { id: '2024', year: '2024', rate: 3.2, partB: 174.7, label: '2024 Official (3.2%)' },
-  { id: '2025', year: '2025', rate: 2.5, partB: 185.0, label: '2025 Official (2.5%)' },
+const PRESETS: ColaPreset[] = [
+  {
+    id: 'cola-2023-avg',
+    label: '2023 COLA (8.7%) Avg',
+    summary: '2023 historic 8.7% COLA on $1,681 average retired benefit',
+    currentMonthlyBenefit: 1681,
+    colaPercent: 8.7,
+    medicarePartBPremium: 164.9,
+    taxWithholdingPercent: 0,
+  },
+  {
+    id: 'cola-2023-max',
+    label: '2023 COLA Full-Career',
+    summary: '8.7% boost applied to $3,345 monthly benefit with Part B',
+    currentMonthlyBenefit: 3345,
+    colaPercent: 8.7,
+    medicarePartBPremium: 164.9,
+    taxWithholdingPercent: 10,
+  },
+  {
+    id: 'cola-2024',
+    label: '2024 COLA (3.2%)',
+    summary: '2024 Social Security 3.2% adjustment comparison',
+    currentMonthlyBenefit: 1848,
+    colaPercent: 3.2,
+    medicarePartBPremium: 174.7,
+    taxWithholdingPercent: 0,
+  },
+  {
+    id: 'cola-2025',
+    label: '2025 COLA (2.5%)',
+    summary: '2025 Social Security 2.5% adjustment comparison',
+    currentMonthlyBenefit: 1927,
+    colaPercent: 2.5,
+    medicarePartBPremium: 185.0,
+    taxWithholdingPercent: 0,
+  },
 ];
 
-const BENEFIT_QUICK_PICKS = [
-  { label: '$1,200', value: 1200 },
-  { label: '$1,688 (2022 Avg)', value: 1688 },
-  { label: '$2,400', value: 2400 },
-  { label: '$3,345 (FRA Max)', value: 3345 },
+const HISTORICAL_COLAS = [
+  { year: '2023', rate: '8.7%', avgBefore: '$1,681', avgAfter: '$1,827', note: 'Highest since 1981 (8.7%)' },
+  { year: '2024', rate: '3.2%', avgBefore: '$1,848', avgAfter: '$1,907', note: 'Moderation after peak inflation' },
+  { year: '2025', rate: '2.5%', avgBefore: '$1,927', avgAfter: '$1,976', note: 'Stabilized CPI-W trajectory' },
+  { year: '2022', rate: '5.9%', avgBefore: '$1,565', avgAfter: '$1,657', note: 'Post-pandemic inflation surge' },
+  { year: '2021', rate: '1.3%', avgBefore: '$1,523', avgAfter: '$1,543', note: 'Low pre-inflation adjustment' },
 ];
 
-const HISTORICAL_COLA_ROWS = [
-  { year: '2025', cola: '2.5%', sample1800: '$1,845.00 (+$45.00)', partBStandard: '$185.00', basis: 'CPI-W Q3 2024' },
-  { year: '2024', cola: '3.2%', sample1800: '$1,857.60 (+$57.60)', partBStandard: '$174.70', basis: 'CPI-W Q3 2023' },
-  { year: '2023', cola: '8.7%', sample1800: '$1,956.60 (+$156.60)', partBStandard: '$164.90', basis: 'CPI-W Q3 2022' },
-  { year: '2022', cola: '5.9%', sample1800: '$1,906.20 (+$106.20)', partBStandard: '$170.10', basis: 'CPI-W Q3 2021' },
-  { year: '2021', cola: '1.3%', sample1800: '$1,823.40 (+$23.40)', partBStandard: '$148.50', basis: 'CPI-W Q3 2020' },
-  { year: '2020', cola: '1.6%', sample1800: '$1,828.80 (+$28.80)', partBStandard: '$144.60', basis: 'CPI-W Q3 2019' },
-];
+function formatUsd(val: number): string {
+  const safe = Number.isFinite(val) ? val : 0;
+  return `$${safe.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
 export default function SocialSecurityColaCalculator() {
-  const [currentMonthly, setCurrentMonthly] = useState<number>(1688);
-  const [colaPct, setColaPct] = useState<number>(8.7);
-  const [medicarePartB, setMedicarePartB] = useState<number>(164.9);
-  const [deductMedicare, setDeductMedicare] = useState<boolean>(true);
-  const [roundToTenth, setRoundToTenth] = useState<boolean>(true);
-  const [copied, setCopied] = useState<boolean>(false);
+  const [activePreset, setActivePreset] = useState<string>('cola-2023-avg');
+  const [currentMonthlyBenefit, setCurrentMonthlyBenefit] = useState<number>(1681);
+  const [colaPercent, setColaPercent] = useState<number>(8.7);
+  const [medicarePartBPremium, setMedicarePartBPremium] = useState<number>(164.9);
+  const [taxWithholdingPercent, setTaxWithholdingPercent] = useState<number>(0);
+
+  const applyPreset = (preset: ColaPreset) => {
+    setActivePreset(preset.id);
+    setCurrentMonthlyBenefit(preset.currentMonthlyBenefit);
+    setColaPercent(preset.colaPercent);
+    setMedicarePartBPremium(preset.medicarePartBPremium);
+    setTaxWithholdingPercent(preset.taxWithholdingPercent);
+  };
 
   const result = useMemo(() => {
-    const safeCurrent = Math.max(0, Number.isFinite(currentMonthly) ? currentMonthly : 0);
-    const safeCola = Math.max(-50, Math.min(100, Number.isFinite(colaPct) ? colaPct : 0));
-    const safeMedicare = deductMedicare
-      ? Math.max(0, Number.isFinite(medicarePartB) ? medicarePartB : 0)
-      : 0;
+    const baseMonthly = Math.max(0, currentMonthlyBenefit);
+    const rate = Math.max(0, colaPercent) / 100;
+    const rawNewMonthly = baseMonthly * (1 + rate);
+    // SSA rounds monthly benefits down to the nearest dime in final payment notices; we display exact and SSA-dime-rounded
+    const ssaRoundedMonthly = Math.floor(rawNewMonthly * 10) / 10;
+    const monthlyIncrease = rawNewMonthly - baseMonthly;
 
-    const rawNewMonthly = safeCurrent * (1 + safeCola / 100);
-    const newMonthlyGross = roundToTenth ? Math.floor(rawNewMonthly * 10 + 1e-9) / 10 : rawNewMonthly;
+    const currentAnnual = baseMonthly * 12;
+    const newAnnual = rawNewMonthly * 12;
+    const annualIncrease = newAnnual - currentAnnual;
 
-    const monthlyIncrease = newMonthlyGross - safeCurrent;
-    const annualCurrent = safeCurrent * 12;
-    const annualNew = newMonthlyGross * 12;
-    const annualIncrease = monthlyIncrease * 12;
-    const netMonthlyAfterMedicare = Math.max(0, newMonthlyGross - safeMedicare);
+    const medicareDeduction = Math.max(0, medicarePartBPremium);
+    const taxRate = Math.max(0, Math.min(50, taxWithholdingPercent)) / 100;
+    const monthlyTaxWithheld = rawNewMonthly * taxRate;
+    const netMonthlyDeposit = Math.max(0, rawNewMonthly - medicareDeduction - monthlyTaxWithheld);
+    const netAnnualDeposit = netMonthlyDeposit * 12;
 
-    const baseSharePct =
-      newMonthlyGross > 0 ? Math.min(100, (safeCurrent / newMonthlyGross) * 100) : 100;
-    const gainSharePct = Math.max(0, 100 - baseSharePct);
-
-    const projections = Array.from({ length: 5 }, (_, idx) => {
-      const yearNum = idx + 1;
-      const projectedMonthly = safeCurrent * Math.pow(1 + safeCola / 100, yearNum);
-      const roundedMonthly = roundToTenth
-        ? Math.floor(projectedMonthly * 10 + 1e-9) / 10
-        : projectedMonthly;
-      return {
-        yearOffset: yearNum,
-        monthlyGross: roundedMonthly,
-        annualGross: roundedMonthly * 12,
-      };
-    });
+    const fiveYearCumulativeGain =
+      annualIncrease * 5;
 
     return {
-      safeCurrent,
-      safeCola,
+      baseMonthly,
       rawNewMonthly,
-      newMonthlyGross,
+      ssaRoundedMonthly,
       monthlyIncrease,
-      annualCurrent,
-      annualNew,
+      currentAnnual,
+      newAnnual,
       annualIncrease,
-      netMonthlyAfterMedicare,
-      safeMedicare,
-      baseSharePct,
-      gainSharePct,
-      projections,
+      medicareDeduction,
+      monthlyTaxWithheld,
+      netMonthlyDeposit,
+      netAnnualDeposit,
+      fiveYearCumulativeGain,
     };
-  }, [currentMonthly, colaPct, medicarePartB, deductMedicare, roundToTenth]);
+  }, [currentMonthlyBenefit, colaPercent, medicarePartBPremium, taxWithholdingPercent]);
 
-  const handleSelectPreset = (preset: ColaPreset) => {
-    setColaPct(preset.rate);
-    setMedicarePartB(preset.partB);
-  };
-
-  const handleReset = () => {
-    setCurrentMonthly(1688);
-    setColaPct(8.7);
-    setMedicarePartB(164.9);
-    setDeductMedicare(true);
-    setRoundToTenth(true);
-    setCopied(false);
-  };
-
-  const fmt = (val: number) =>
-    `$${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-  const handleCopySummary = async () => {
-    const summary = [
-      `Social Security COLA Benefit Summary (${result.safeCola.toFixed(1)}% COLA)`,
-      `Previous Monthly Benefit: ${fmt(result.safeCurrent)}`,
-      `New Gross Monthly Benefit: ${fmt(result.newMonthlyGross)}`,
-      `Monthly COLA Increase: +${fmt(result.monthlyIncrease)}`,
-      `Annual COLA Increase: +${fmt(result.annualIncrease)}`,
-      `New Annual Gross Benefit: ${fmt(result.annualNew)}`,
-      deductMedicare
-        ? `Estimated Net After Medicare Part B (${fmt(result.safeMedicare)}): ${fmt(result.netMonthlyAfterMedicare)}/mo`
-        : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    try {
-      await navigator.clipboard.writeText(summary);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
+  const baseShare =
+    result.rawNewMonthly > 0 ? (result.baseMonthly / result.rawNewMonthly) * 100 : 100;
+  const colaShare =
+    result.rawNewMonthly > 0 ? (result.monthlyIncrease / result.rawNewMonthly) * 100 : 0;
 
   return (
-    <section className="w-full max-w-5xl mx-auto bg-white border border-slate-200 rounded-xl p-6 sm:p-8 text-slate-900">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <p className="text-xs font-medium text-slate-500 mb-1">
-            Social Security Benefit Estimator · 2023 8.7% &amp; Custom COLA
-          </p>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-            Social Security COLA 2023 Calculator
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={handleReset}
-          className="self-start sm:self-auto px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          Reset Inputs
-        </button>
-      </div>
-
-      {/* SXO: One-Click Scenario Presets Bar */}
-      <div className="mt-6">
-        <span className="block text-xs font-semibold text-slate-700 mb-2">
-          One-Click COLA Year Scenario Presets
-        </span>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {COLA_PRESETS.map((preset) => {
-            const isSelected = Math.abs(colaPct - preset.rate) < 0.001;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => handleSelectPreset(preset)}
-                className={`px-3 py-2.5 text-left text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <span className="block truncate">{preset.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Main 2-Column Workspace */}
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-6 space-y-5">
+    <div className="space-y-12">
+      <section className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+        <div className="mb-6 flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <label htmlFor="cola-current-benefit" className="block text-sm font-semibold text-slate-800 mb-1.5">
-              Current Gross Monthly Social Security Benefit
-            </label>
-            <div className="flex items-center border border-slate-300 rounded-lg bg-white focus-within:ring-2 focus-within:ring-blue-600">
-              <span className="pl-3.5 pr-2 text-sm font-mono font-semibold text-slate-500 select-none">$</span>
+            <h2 className="text-lg font-semibold text-slate-900">
+              Social Security COLA Benefit & Net Deposit Calculator
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Test the 2023 COLA 8.7% increase or enter any custom COLA percentage, Medicare Part B deduction, and tax withholding.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => applyPreset(PRESETS[0])}
+            className="self-start rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap shrink-0"
+          >
+            Reset to 2023 COLA (8.7%)
+          </button>
+        </div>
+
+        <div className="mb-7">
+          <div className="mb-2 text-xs font-medium text-slate-500">Quick COLA Year Presets</div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {PRESETS.map((preset) => {
+              const isSelected = activePreset === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyPreset(preset)}
+                  className={`rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
+                    isSelected
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-slate-300 hover:bg-slate-100'
+                  }`}
+                >
+                  <div className="text-xs font-semibold whitespace-nowrap truncate">{preset.label}</div>
+                  <div
+                    className={`mt-0.5 text-[11px] line-clamp-1 ${
+                      isSelected ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    {preset.summary}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="space-y-5 lg:col-span-5">
+            <div>
+              <label htmlFor="cola-benefit" className="block text-xs font-medium text-slate-700">
+                Current Gross Monthly Benefit ($)
+              </label>
               <input
-                id="cola-current-benefit"
+                id="cola-benefit"
                 type="number"
                 min={0}
                 step={10}
-                value={currentMonthly}
-                onChange={(e) => setCurrentMonthly(Math.max(0, Number(e.target.value)))}
-                className="w-full py-2.5 pr-3.5 text-base font-mono tabular-nums bg-transparent focus:outline-none"
+                value={currentMonthlyBenefit}
+                onChange={(e) => {
+                  setActivePreset('custom');
+                  setCurrentMonthlyBenefit(Math.max(0, Number(e.target.value) || 0));
+                }}
+                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-mono tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
               />
-              <span className="pr-3 text-xs font-mono text-slate-400 select-none">/ mo</span>
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Use your gross Primary Insurance Amount before Medicare Part B deductions.
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {BENEFIT_QUICK_PICKS.map((pick) => (
-                <button
-                  key={pick.label}
-                  type="button"
-                  onClick={() => setCurrentMonthly(pick.value)}
-                  className="px-2.5 py-1 text-xs font-mono tabular-nums bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md transition-colors cursor-pointer"
-                >
-                  {pick.label}
-                </button>
-              ))}
-            </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="cola-rate" className="block text-xs font-semibold text-slate-700 mb-1">
-                COLA Percentage
-              </label>
-              <div className="flex items-center border border-slate-300 rounded-lg bg-white focus-within:ring-2 focus-within:ring-blue-600">
-                <input
-                  id="cola-rate"
-                  type="number"
-                  min={-10}
-                  max={100}
-                  step={0.1}
-                  value={colaPct}
-                  onChange={(e) => setColaPct(Number(e.target.value))}
-                  className="w-full py-2 pl-3 pr-2 text-sm font-mono tabular-nums bg-transparent focus:outline-none"
-                />
-                <span className="pr-3 text-xs font-mono text-slate-500">%</span>
+              <div className="flex items-center justify-between">
+                <label htmlFor="cola-rate" className="block text-xs font-medium text-slate-700">
+                  COLA Adjustment Percentage (%)
+                </label>
+                <div className="flex gap-1.5">
+                  {[8.7, 3.2, 2.5].map((quickRate) => (
+                    <button
+                      key={quickRate}
+                      type="button"
+                      onClick={() => {
+                        setActivePreset('custom');
+                        setColaPercent(quickRate);
+                      }}
+                      className={`rounded px-2 py-0.5 text-[11px] font-mono tabular-nums transition-colors ${
+                        colaPercent === quickRate
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {quickRate}%
+                    </button>
+                  ))}
+                </div>
               </div>
-              <p className="mt-1 text-[11px] text-slate-500">2023 official COLA = 8.7%</p>
+              <input
+                id="cola-rate"
+                type="number"
+                min={0}
+                max={30}
+                step={0.1}
+                value={colaPercent}
+                onChange={(e) => {
+                  setActivePreset('custom');
+                  setColaPercent(Math.max(0, Number(e.target.value) || 0));
+                }}
+                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-mono tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              />
             </div>
 
-            <div>
-              <label htmlFor="cola-medicare" className="block text-xs font-semibold text-slate-700 mb-1">
-                Medicare Part B Premium
-              </label>
-              <div className="flex items-center border border-slate-300 rounded-lg bg-white focus-within:ring-2 focus-within:ring-blue-600">
-                <span className="pl-3 pr-1.5 text-xs font-mono text-slate-500">$</span>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="cola-medicare" className="block text-xs font-medium text-slate-700">
+                  Medicare Part B ($/mo)
+                </label>
                 <input
                   id="cola-medicare"
                   type="number"
                   min={0}
                   step={0.1}
-                  value={medicarePartB}
-                  disabled={!deductMedicare}
-                  onChange={(e) => setMedicarePartB(Math.max(0, Number(e.target.value)))}
-                  className="w-full py-2 pr-3 text-sm font-mono tabular-nums bg-transparent disabled:bg-slate-100 disabled:text-slate-400 focus:outline-none"
+                  value={medicarePartBPremium}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setMedicarePartBPremium(Math.max(0, Number(e.target.value) || 0));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-mono tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
                 />
               </div>
-              <p className="mt-1 text-[11px] text-slate-500">Standard 2023 Part B = $164.90</p>
-            </div>
-          </div>
 
-          <div className="pt-2 space-y-2.5 border-t border-slate-200">
-            <label className="flex items-center justify-between gap-3 text-sm text-slate-700 cursor-pointer">
-              <span>Show Net Deposit After Medicare Part B</span>
-              <input
-                type="checkbox"
-                checked={deductMedicare}
-                onChange={(e) => setDeductMedicare(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-3 text-sm text-slate-700 cursor-pointer">
-              <span>Apply SSA Rounding (Down to Next $0.10)</span>
-              <input
-                type="checkbox"
-                checked={roundToTenth}
-                onChange={(e) => setRoundToTenth(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-              />
-            </label>
-          </div>
-
-          {/* 5-year projection */}
-          <div className="border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-700">
-              5-Year Projection at {result.safeCola.toFixed(1)}% Annual COLA
-            </div>
-            <table className="w-full text-xs">
-              <thead className="border-b border-slate-200 text-slate-500">
-                <tr>
-                  <th className="py-2 px-3 text-left font-medium">Year</th>
-                  <th className="py-2 px-3 text-right font-medium">Monthly Gross</th>
-                  <th className="py-2 px-3 text-right font-medium">Annual Gross</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
-                {result.projections.map((row) => (
-                  <tr key={row.yearOffset}>
-                    <td className="py-2 px-3 font-sans text-slate-700">Year +{row.yearOffset}</td>
-                    <td className="py-2 px-3 text-right text-slate-900">{fmt(row.monthlyGross)}</td>
-                    <td className="py-2 px-3 text-right text-slate-600">{fmt(row.annualGross)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Right: Results */}
-        <div className="lg:col-span-6 space-y-5">
-          {/* Primary Hero Card */}
-          <div className="bg-slate-900 text-white rounded-xl p-6">
-            <p className="text-xs font-medium text-slate-300">
-              New Monthly Gross Benefit · {result.safeCola.toFixed(1)}% COLA Applied
-            </p>
-            <div className="mt-2 text-3xl sm:text-4xl font-bold font-mono tabular-nums tracking-tight">
-              {fmt(result.newMonthlyGross)}
-            </div>
-            <p className="mt-1.5 text-xs text-slate-400 font-mono tabular-nums">
-              +{fmt(result.monthlyIncrease)} / month increase · +{fmt(result.annualIncrease)} / year
-            </p>
-          </div>
-
-          {/* 4 Secondary Metric Mini-Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="border border-slate-200 bg-slate-50 rounded-lg p-3">
-              <span className="block text-[11px] font-medium text-slate-500">Monthly Gain</span>
-              <span className="mt-1 block text-sm font-bold font-mono tabular-nums text-emerald-700">
-                +{fmt(result.monthlyIncrease)}
-              </span>
-            </div>
-            <div className="border border-slate-200 bg-slate-50 rounded-lg p-3">
-              <span className="block text-[11px] font-medium text-slate-500">Annual Gain</span>
-              <span className="mt-1 block text-sm font-bold font-mono tabular-nums text-emerald-700">
-                +{fmt(result.annualIncrease)}
-              </span>
-            </div>
-            <div className="border border-slate-200 bg-slate-50 rounded-lg p-3">
-              <span className="block text-[11px] font-medium text-slate-500">New Annual</span>
-              <span className="mt-1 block text-sm font-bold font-mono tabular-nums text-slate-900">
-                {fmt(result.annualNew)}
-              </span>
-            </div>
-            <div className="border border-slate-200 bg-slate-50 rounded-lg p-3">
-              <span className="block text-[11px] font-medium text-slate-500">
-                {deductMedicare ? 'Net After Part B' : 'Prior Annual'}
-              </span>
-              <span className="mt-1 block text-sm font-bold font-mono tabular-nums text-slate-900">
-                {deductMedicare ? fmt(result.netMonthlyAfterMedicare) : fmt(result.annualCurrent)}
-              </span>
-            </div>
-          </div>
-
-          {/* Visual Breakdown Bar */}
-          <div className="border border-slate-200 rounded-xl p-4">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-800 mb-2.5">
-              <span>Benefit Composition: Base vs. COLA Gain</span>
-              <span className="font-mono tabular-nums text-slate-500">
-                Total: {fmt(result.newMonthlyGross)}/mo
-              </span>
-            </div>
-            <div className="h-3.5 w-full rounded-full overflow-hidden flex bg-slate-100">
-              <div
-                style={{ width: `${result.baseSharePct}%` }}
-                className="bg-slate-700 h-full transition-all duration-200"
-              />
-              <div
-                style={{ width: `${result.gainSharePct}%` }}
-                className="bg-emerald-600 h-full transition-all duration-200"
-              />
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-700">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-slate-700 inline-block" />
-                  Prior Base Benefit
-                </span>
-                <span className="font-mono tabular-nums text-slate-900">
-                  {result.baseSharePct.toFixed(1)}% ({fmt(result.safeCurrent)})
-                </span>
+              <div>
+                <label htmlFor="cola-tax" className="block text-xs font-medium text-slate-700">
+                  Federal Tax Withholding (%)
+                </label>
+                <input
+                  id="cola-tax"
+                  type="number"
+                  min={0}
+                  max={50}
+                  step={1}
+                  value={taxWithholdingPercent}
+                  onChange={(e) => {
+                    setActivePreset('custom');
+                    setTaxWithholdingPercent(Math.max(0, Number(e.target.value) || 0));
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-mono tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                />
               </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-700">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block" />
-                  COLA Dollar Gain
+            </div>
+
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
+              <div className="font-semibold text-slate-800">SSA Dime-Rounding Rule</div>
+              <p className="mt-1">
+                Social Security notices round adjusted gross monthly benefits down to the nearest
+                $0.10. Your SSA-rounded gross monthly payment is{' '}
+                <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                  {formatUsd(result.ssaRoundedMonthly)}
                 </span>
-                <span className="font-mono tabular-nums text-emerald-700">
-                  {result.gainSharePct.toFixed(1)}% (+{fmt(result.monthlyIncrease)})
-                </span>
+                .
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-6 lg:col-span-7">
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-slate-200 pb-4">
+                <div>
+                  <div className="text-xs font-medium text-slate-500">
+                    New Gross Monthly Benefit ({colaPercent.toFixed(1)}% COLA)
+                  </div>
+                  <div className="mt-1 text-3xl font-bold tracking-tight font-mono tabular-nums text-slate-900 sm:text-4xl">
+                    {formatUsd(result.rawNewMonthly)}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs text-slate-500">Monthly Dollar Increase</div>
+                  <div className="mt-1 text-xl font-bold font-mono tabular-nums text-emerald-700">
+                    +{formatUsd(result.monthlyIncrease)}/mo
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-4 border-b border-slate-200 pb-5 sm:grid-cols-3">
+                <div>
+                  <div className="text-xs text-slate-500">Annual COLA Increase</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-emerald-700">
+                    +{formatUsd(result.annualIncrease)}/yr
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">New Annual Gross</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-slate-900">
+                    {formatUsd(result.newAnnual)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-500">Net Monthly Deposit</div>
+                  <div className="mt-1 text-base font-semibold font-mono tabular-nums text-sky-700">
+                    {formatUsd(result.netMonthlyDeposit)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-700">
+                    Prior Benefit vs. COLA Gain Composition
+                  </span>
+                  <span className="font-mono tabular-nums text-slate-500">
+                    +{colaShare.toFixed(1)}% share of new total
+                  </span>
+                </div>
+                <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    style={{ width: `${baseShare}%` }}
+                    className="bg-slate-800 transition-all duration-200"
+                    title={`Base Benefit: ${baseShare.toFixed(1)}%`}
+                  />
+                  <div
+                    style={{ width: `${colaShare}%` }}
+                    className="bg-emerald-500 transition-all duration-200"
+                    title={`COLA Increase: ${colaShare.toFixed(1)}%`}
+                  />
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-5 text-xs text-slate-600">
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-sm bg-slate-800" />
+                    <span>Prior Monthly ({formatUsd(result.baseMonthly)})</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500" />
+                    <span>COLA Boost (+{formatUsd(result.monthlyIncrease)})</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 grid grid-cols-3 gap-3 border-t border-slate-200 pt-4 text-center">
+              <div>
+                <div className="text-[11px] text-slate-500">Medicare Deduction</div>
+                <div className="mt-0.5 text-sm font-semibold font-mono tabular-nums text-slate-900">
+                  -{formatUsd(result.medicareDeduction)}/mo
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-500">Net Annual Deposit</div>
+                <div className="mt-0.5 text-sm font-semibold font-mono tabular-nums text-slate-900">
+                  {formatUsd(result.netAnnualDeposit)}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-500">5-Yr Extra Value</div>
+                <div className="mt-0.5 text-sm font-semibold font-mono tabular-nums text-emerald-700">
+                  +{formatUsd(result.fiveYearCumulativeGain)}
+                </div>
               </div>
             </div>
           </div>
-
-          {/* Step-by-Step Calculation Trace */}
-          <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/70">
-            <span className="block text-xs font-semibold text-slate-800 mb-2">
-              Step-by-Step Calculation Trace
-            </span>
-            <ol className="space-y-1.5 text-xs font-mono tabular-nums text-slate-700">
-              <li>
-                1. Raw Adjusted = {fmt(result.safeCurrent)} × (1 + {result.safeCola.toFixed(1)}%) ={' '}
-                {fmt(result.rawNewMonthly)}
-              </li>
-              <li>
-                2. SSA $0.10 Rounding ={' '}
-                <span className="font-semibold text-slate-900">{fmt(result.newMonthlyGross)}</span> / month
-              </li>
-              <li>
-                3. Monthly Increase = {fmt(result.newMonthlyGross)} − {fmt(result.safeCurrent)} ={' '}
-                <span className="font-semibold text-emerald-700">+{fmt(result.monthlyIncrease)}</span>
-              </li>
-              {deductMedicare && (
-                <li>
-                  4. Net Deposit = {fmt(result.newMonthlyGross)} − {fmt(result.safeMedicare)} Part B ={' '}
-                  <span className="font-semibold text-slate-900">{fmt(result.netMonthlyAfterMedicare)}</span>
-                </li>
-              )}
-            </ol>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleCopySummary}
-              className="flex-1 min-w-[160px] px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-            >
-              {copied ? 'Copied Summary!' : 'Copy Summary'}
-            </button>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="px-4 py-2.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
-            >
-              Reset Inputs
-            </button>
-          </div>
         </div>
-      </div>
+      </section>
 
-      {/* AEO, GEO & AIO Content */}
-      <div className="mt-10 pt-8 border-t border-slate-200 space-y-8">
-        {/* AEO Highlighted Quick Answer & Formula Summary */}
-        <div className="border border-slate-200 bg-slate-50 rounded-xl p-5 sm:p-6">
-          <h2 className="text-lg font-bold text-slate-900 mb-2">
-            Quick Answer &amp; Formula: Social Security COLA 2023 Calculation
+      <article className="mx-auto max-w-4xl space-y-8 text-slate-700 leading-relaxed">
+        <section className="space-y-3">
+          <h2 className="text-2xl font-bold text-slate-900">
+            How Does the Social Security COLA 2023 Calculator Work?
           </h2>
-          <p className="text-sm text-slate-700 leading-relaxed max-w-3xl">
-            To compute your Social Security COLA 2023 increase, multiply your prior gross monthly benefit by 1.087
-            (reflecting the 8.7% adjustment), round down to the next lower dime, and subtract your Medicare Part B
-            premium. A $1,688 monthly benefit increases by $146.80 to $1,834.80 gross per month, adding $1,761.60
-            annually.
+          <p className="text-base text-slate-700">
+            A Social Security COLA calculator multiplies your current gross monthly benefit before
+            Medicare deductions by one plus the annual Cost-of-Living Adjustment percentage, such as
+            the historic 8.7% increase enacted for 2023. The Social Security Administration (SSA)
+            computes COLA from third-quarter CPI-W inflation data, rounds gross monthly payments
+            down to the nearest dime, and then deducts Medicare Part B premiums and voluntary tax
+            withholding.
           </p>
-          <div className="mt-3 pt-3 border-t border-slate-200 font-mono text-xs text-slate-800">
-            Formula: New Monthly Benefit = floor(Current Benefit × (1 + COLA% / 100) × 10) / 10
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-800 sm:text-sm">
+            New Monthly Gross = Current Gross Benefit × (1 + COLA% / 100) | Net Monthly Deposit =
+            New Monthly Gross − Medicare Part B − Tax Withholding
           </div>
-        </div>
+        </section>
 
-        {/* GEO / AIO Reference Table */}
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 mb-3">
-            Official Social Security COLA &amp; Medicare Part B History (2020–2025)
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            Step-by-Step Breakdown of Your COLA Adjustment
           </h2>
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-700">
-                <tr>
-                  <th className="py-3 px-4 font-semibold">Effective Year</th>
-                  <th className="py-3 px-4 font-semibold">Official COLA %</th>
-                  <th className="py-3 px-4 font-semibold">Impact on $1,800 Benefit</th>
-                  <th className="py-3 px-4 font-semibold">Standard Part B Premium</th>
-                  <th className="py-3 px-4 font-semibold">Index Basis</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-slate-700 tabular-nums">
-                {HISTORICAL_COLA_ROWS.map((row) => (
-                  <tr key={row.year}>
-                    <td className="py-2.5 px-4 font-medium text-slate-900">{row.year}</td>
-                    <td className="py-2.5 px-4 font-mono">{row.cola}</td>
-                    <td className="py-2.5 px-4 font-mono">{row.sample1800}</td>
-                    <td className="py-2.5 px-4 font-mono">{row.partBStandard}</td>
-                    <td className="py-2.5 px-4">{row.basis}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* AEO 5 Question-Based FAQs */}
-        <div className="space-y-5">
-          <h2 className="text-xl font-bold text-slate-900">Social Security COLA Calculator FAQs</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                How much was the official 2023 Social Security COLA increase?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                The 2023 Social Security Cost-of-Living Adjustment (COLA) was 8.7%, the largest annual benefit increase
-                since 1981. It raised retirement, SSDI disability, survivor, and SSI payments beginning with December
-                2022 SSI checks and January 2023 Social Security direct deposits.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                Why does the SSA round COLA benefits down to the next $0.10?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Federal Social Security rules require multiplying your Primary Insurance Amount by the COLA factor and
-                rounding the gross result down to the next lower dime ($0.10). Medicare Part B premiums are deducted
-                afterward, and the final monthly check is rounded down to whole dollars.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                Does the COLA apply before or after Medicare Part B is subtracted?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                COLA always multiplies your gross benefit before Medicare Part B premiums are subtracted. In 2023,
-                beneficiaries received an extra boost because the standard Part B premium simultaneously fell by $5.20
-                from $170.10 to $164.90 per month.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                How is the annual Social Security COLA percentage determined?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                The Social Security Administration measures percentage growth in the Consumer Price Index for Urban Wage
-                Earners and Clerical Workers (CPI-W) from the third quarter of the previous year to the third quarter of
-                the current year. If inflation is flat or negative, COLA is 0%.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 mb-1.5">
-                Can I enter a custom COLA percentage for future retirement forecasts?
-              </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Yes. Type any percentage into the COLA Percentage box—such as 2.5%, 3.5%, or 8.7%—to inspect immediate
-                monthly gains alongside a 5-year compounding schedule. This helps retirees test purchasing power under
-                varying inflation assumptions.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Key Assumptions, Rules & Official Verification Note */}
-        <div className="border border-slate-200 rounded-xl p-5 bg-slate-50/50 text-xs text-slate-600 leading-relaxed space-y-1.5">
-          <p className="font-semibold text-slate-800">
-            Key Assumptions, Rules &amp; Official Verification Note
-          </p>
           <p>
-            Estimates apply your chosen COLA rate to gross Primary Insurance Amount (PIA) and subtract standard Medicare
-            Part B premiums if enabled. Higher-income beneficiaries subject to IRMAA Part B/D surcharges, federal tax
-            withholding, or early-claiming reductions should verify exact figures inside their official mySocialSecurity
-            COLA notice.
+            Whether you are auditing your 2023 benefit notice with a{' '}
+            <strong>social security cola 2023 calculator</strong> or forecasting retirement cash flow
+            under future inflation rates, understanding the exact sequence of deductions ensures your
+            budget matches what actually arrives in your bank account.
           </p>
-        </div>
-      </div>
-    </section>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 1: Start with Gross Benefit Rather Than Net Deposit
+          </h3>
+          <p>
+            A common mistake is applying the 8.7% COLA percentage to the net deposit printed on a
+            bank statement. Social Security always applies COLA to your gross Primary Insurance
+            Amount (PIA) or current gross benefit before Medicare Part B, Part D, or IRS voluntary
+            withholding are subtracted. Check the "Monthly Benefit Before Deductions" line on your
+            mySocialSecurity statement or Form SSA-1099 to obtain the accurate baseline.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 2: Apply the CPI-W Cost-of-Living Percentage and Dime Rounding
+          </h3>
+          <p>
+            Every October, the Bureau of Labor Statistics releases third-quarter Consumer Price
+            Index for Urban Wage Earners and Clerical Workers (CPI-W) figures. The percentage
+            increase from Q3 of the prior year to Q3 of the current year becomes the official COLA
+            effective with December benefits (paid in January). In 2023, that figure reached 8.7%—the
+            largest upward adjustment since 1981. After multiplying your gross benefit by 1.087, the
+            SSA truncates fractions of ten cents downward (for example, $1,827.24 becomes $1,827.20).
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Step 3: Subtract Medicare Part B and Voluntary Federal Tax Withholding
+          </h3>
+          <p>
+            In 2023, retirees received an unusual double tailwind: while benefits jumped 8.7%, the
+            standard Medicare Part B premium actually fell from $170.10 in 2022 to $164.90 in 2023,
+            meaning recipients kept more than 100% of their COLA dollar boost. If you elect federal
+            income tax withholding via Form W-4V (at 7%, 10%, 12%, or 22%), that percentage is
+            calculated against your new gross monthly benefit.
+          </p>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            Three Worked COLA Benefit Examples with Exact Numbers
+          </h2>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 1: Supplemental or Modest Retirement Benefit ($1,150/mo, 2023 COLA 8.7%)
+          </h3>
+          <p>
+            Suppose a retiree received $1,150.00 gross monthly in 2022 and paid the standard $164.90
+            Medicare Part B premium in 2023 with 0% tax withholding. Multiplying $1,150.00 by 1.087
+            yields a new gross monthly benefit of $1,250.05 (SSA-rounded to $1,250.00), representing
+            a monthly raise of $100.05 or $1,200.60 per year. Subtracting $164.90 for Medicare Part B
+            delivers a net monthly bank deposit of $1,085.15 ($13,021.80 annually).
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 2: 2023 Average Retired Worker ($1,681/mo, 2023 COLA 8.7%)
+          </h3>
+          <p>
+            According to SSA benchmarks, the average retired worker received approximately $1,681.00
+            per month before the 2023 adjustment. Applying the 8.7% COLA raises gross monthly pay by
+            $146.25 to $1,827.25 (SSA-rounded to $1,827.20), adding $1,754.96 over 12 months. After
+            deducting the 2023 standard $164.90 Medicare Part B premium and 0% tax withholding, net
+            monthly take-home benefit equals $1,662.35 ($19,948.16 annually).
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Example 3: Full-Career Delayed Claimer ($3,345/mo, 8.7% COLA + 10% W-4V Withholding)
+          </h3>
+          <p>
+            A retiree who delayed claiming to build a $3,345.00 monthly benefit in 2022 sees an 8.7%
+            increase add $291.02 per month, lifting gross pay to $3,636.02 ($43,632.18 per year).
+            With $164.90 for Medicare Part B (assuming no IRMAA surcharge) and 10% voluntary IRS
+            withholding ($363.60), total monthly deductions equal $528.50, resulting in a net
+            monthly direct deposit of $3,107.52 ($37,290.18 annually).
+          </p>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            Historical Social Security COLA Reference Table (2021–2025)
+          </h2>
+          <p>
+            Comparing the 2023 8.7% adjustment against surrounding years highlights how sharply
+            inflation-indexed benefits shifted purchasing power. All figures below reflect official
+            SSA Cost-of-Living Adjustment announcements and average retired worker monthly impacts.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="bg-slate-100 text-xs font-semibold text-slate-700">
+                <tr>
+                  <th className="px-4 py-3">Effective Year</th>
+                  <th className="px-4 py-3 text-right">Official COLA</th>
+                  <th className="px-4 py-3 text-right">Avg Prior Benefit</th>
+                  <th className="px-4 py-3 text-right">Avg New Benefit</th>
+                  <th className="px-4 py-3">Economic Context</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 bg-white font-mono tabular-nums text-xs sm:text-sm">
+                {HISTORICAL_COLAS.map((row) => (
+                  <tr key={row.year}>
+                    <td className="px-4 py-3 font-semibold text-slate-900">{row.year}</td>
+                    <td className="px-4 py-3 text-right font-semibold text-emerald-700">{row.rate}</td>
+                    <td className="px-4 py-3 text-right">{row.avgBefore}</td>
+                    <td className="px-4 py-3 text-right">{row.avgAfter}</td>
+                    <td className="px-4 py-3 font-sans text-slate-600">{row.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">
+            Common COLA Mistakes, Tax Thresholds & Verification Tips
+          </h2>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Watch Out for Unadjusted Provisional Income Tax Brackets
+          </h3>
+          <p>
+            Unlike COLA benefits, the IRS thresholds that determine whether Social Security benefits
+            are federally taxable ($25,000 single / $32,000 married filing jointly for provisional
+            income) are not indexed for inflation. Consequently, a large adjustment such as the 2023
+            8.7% COLA can push retirees over the threshold where up to 50% or 85% of benefits
+            become taxable. Modeling a 7% or 10% withholding test helps avoid unexpected April tax
+            balances.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            Account for IRMAA Surcharges and Part D Deductions
+          </h3>
+          <p>
+            Higher-income Medicare enrollees pay Income-Related Monthly Adjustment Amounts (IRMAA)
+            on top of the standard Part B premium, based on modified adjusted gross income from two
+            years prior. If your Medicare Part B deduction exceeds $164.90, enter your exact
+            combined Part B and Part D deduction in the Medicare input field so your net deposit
+            projection stays accurate.
+          </p>
+
+          <h3 className="text-lg font-semibold text-slate-900">
+            How Delayed Claimers Still Receive COLA Before Filing
+          </h3>
+          <p>
+            Even if you have not yet claimed Social Security at age 62, annual COLA percentages
+            from age 62 onward are automatically baked into your Primary Insurance Amount. You do not
+            need to claim early just to capture a high adjustment like 8.7%—waiting until age 70
+            compounds both delayed retirement credits (8% per year past full retirement age) and
+            every intervening COLA.
+          </p>
+        </section>
+
+        <section className="space-y-5 border-t border-slate-200 pt-8">
+          <h2 className="text-xl font-bold text-slate-900">
+            Frequently Asked Questions About the Social Security COLA 2023 Calculator
+          </h2>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              1. How much was the Social Security COLA for 2023?
+            </h3>
+            <p className="mt-1 text-sm">
+              The official Social Security and SSI Cost-of-Living Adjustment for 2023 was 8.7%,
+              effective with December 2022 benefits paid to retirees in January 2023 (and December
+              30, 2022 for SSI recipients). It was the highest annual percentage boost in over four
+              decades, adding an average of $146 per month to retired worker gross checks.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              2. Why does the SSA notice sometimes differ by a few cents from raw math?
+            </h3>
+            <p className="mt-1 text-sm">
+              Federal law requires the Social Security Administration to round each monthly benefit
+              down to the next lowest multiple of $0.10 after multiplying by the COLA factor, and
+              then round down to the nearest whole dollar after subtracting Medicare premiums. This
+              calculator displays both the exact decimal figure and the SSA dime-rounded figure.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              3. Does the 8.7% COLA apply to SSI, SSDI, and survivor benefits too?
+            </h3>
+            <p className="mt-1 text-sm">
+              Yes. Every Social Security benefit category—including Retirement, Social Security
+              Disability Insurance (SSDI), Spousal, Survivor, and Supplemental Security Income
+              (SSI)—receives the identical annual COLA percentage. Simply enter your current
+              pre-deduction monthly payment for any benefit type to see the adjusted annual and
+              monthly totals.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              4. Will Medicare Part B eat up my entire Social Security COLA raise?
+            </h3>
+            <p className="mt-1 text-sm">
+              In 2023, standard Medicare Part B premiums actually dropped by $5.20 (from $170.10 to
+              $164.90), allowing retirees to keep their entire 8.7% raise plus extra savings. In
+              years when Part B rises faster than COLA, the federal "hold harmless" rule prevents net
+              Social Security checks from shrinking for most enrollees whose premiums are deducted
+              directly.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              5. How is the Social Security COLA percentage calculated each year?
+            </h3>
+            <p className="mt-1 text-sm">
+              The SSA compares the average CPI-W index for July, August, and September of the current
+              year against the third-quarter average from the last year a COLA was triggered. If the
+              index increases, the percentage gain rounded to one decimal place becomes next year's
+              COLA. If CPI-W declines, COLA is 0.0%—benefits never decrease.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              6. Do I lose the 2023 8.7% COLA if I wait until age 70 to claim?
+            </h3>
+            <p className="mt-1 text-sm">
+              No. Once you turn 62, your calculated Primary Insurance Amount automatically accrues
+              every annual COLA whether you have started collecting benefits or not. Delaying until
+              age 70 means your eventual starting benefit reflects both your delayed retirement
+              credits and compounded COLAs from every year between 62 and 70.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              7. Can a COLA increase trigger higher federal income taxes on my benefits?
+            </h3>
+            <p className="mt-1 text-sm">
+              Yes. Because IRS provisional income thresholds ($25,000 for individuals and $32,000 for
+              joint filers) are fixed in statute and not indexed to inflation, higher monthly
+              benefits can move more of your Social Security into the 50% or 85% taxable tier. You
+              can adjust voluntary tax withholding using IRS Form W-4V at any time.
+            </p>
+          </div>
+        </section>
+      </article>
+    </div>
   );
 }
