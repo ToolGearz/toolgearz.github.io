@@ -15,6 +15,146 @@ export interface StandaloneTool {
 // Keep newest standalone routes first.
 export const standaloneToolsNewestFirst: StandaloneTool[] = [
   {
+    id: 'binary-addition-calculator',
+    title: 'Binary Addition Calculator',
+    description:
+      'Add binary numbers online and view the result with a clear step-by-step calculation.',
+    category: 'Math & education',
+    icon: '01+',
+    href: '/tools/binary-addition-calculator/',
+    component: 'BinaryAdditionCalculator',
+    purpose: 'Add binary numbers and check each place-value carry',
+    seoTitle: 'Binary Addition Calculator | Add Binary Numbers Online',
+    seoDescription:
+      'Use this free binary addition calculator to add two binary numbers, see the result, and follow the carry steps.',
+  },
+  {
+    id: 'age-calculator-by-year',
+    title: 'Age Calculator By Year',
+    description:
+      'Calculate age from a birth year or exact date for a selected year, including birthdays and leap years.',
+    category: 'Health & everyday',
+    icon: '🎂',
+    href: '/tools/age-calculator-by-year/',
+    component: 'AgeCalculatorByYear',
+    purpose: 'Find your age by birth year or exact date, and see your age in a target year',
+    seoTitle: 'Age Calculator By Year | Calculate Age from Birth Year',
+    seoDescription:
+      'Calculate age by birth year or full date for any target year. Check birthdays, leap-year dates, and age milestones with this free age calculator.',
+  },
+  {
+    id: 'coterminal-angle-calculator',
+    title: 'Coterminal Angle Calculator',
+    description:
+      'Find positive and negative coterminal angles in degrees or radians for any given angle.',
+    category: 'Math & education',
+    icon: '∠',
+    href: '/tools/coterminal-angle-calculator/',
+    component: 'CoterminalAngleCalculator',
+    purpose: 'Calculate coterminal angles by adding or subtracting full rotations',
+    seoTitle: 'Coterminal Angle Calculator | Degrees & Radians',
+    seoDescription:
+      'Find coterminal angles in degrees or radians, including positive and negative angles. Enter any angle and calculate equivalent rotations instantly.',
+  },
+  {
+    id: 'total-surface-area-of-cylinder',
+    title: 'Total Surface Area Of Cylinder',
+    description:
+      'Calculate the total surface area of a cylinder from its radius and height, with the formula and working.',
+    category: 'Math & education',
+    icon: '◉',
+    href: '/tools/total-surface-area-of-cylinder/',
+    component: 'TotalSurfaceAreaOfCylinder',
+    purpose: 'Find the curved and total surface area of a cylinder',
+    seoTitle: 'Total Surface Area of a Cylinder Calculator | Formula & Steps',
+    seoDescription:
+      'Calculate the total surface area of a cylinder using its radius and height. See the curved surface area, circular ends, formula, and result.',
+  },
+  {
+    id: 'binary-subtraction-calculator',
+    title: 'Binary Subtraction Calculator',
+    description:
+      'Subtract one binary number from another and inspect the result and borrowing steps.',
+    category: 'Math & education',
+    icon: '01−',
+    href: '/tools/binary-subtraction-calculator/',
+    component: 'BinarySubtractionCalculator',
+    purpose: 'Subtract binary numbers and follow the borrowing between digits',
+    seoTitle: 'Binary Subtraction Calculator | Subtract Binary Numbers',
+    seoDescription:
+      'Subtract binary numbers online with this free calculator. Enter two base-2 values and view the difference with clear borrowing steps.',
+  },
+  {
+    id: 'binomial-expansion-calculator',
+    title: 'Binomial Expansion Calculator',
+    description:
+      'Expand binomial expressions and display the resulting polynomial and working.',
+    category: 'Math & education',
+    icon: '(x+y)',
+    href: '/tools/binomial-expansion-calculator/',
+    component: 'BinomialExpansionCalculator',
+    purpose: 'Expand a binomial expression using the binomial theorem',
+    seoTitle: 'Binomial Expansion Calculator | Expand Binomial Expressions',
+    seoDescription:
+      'Expand powers of binomial expressions with this free calculator. Get the polynomial expansion and follow the binomial theorem terms.',
+  },
+  {
+    id: 'checksum-calculator',
+    title: 'Checksum Calculator',
+    description:
+      'Calculate common checksums and check digits from text, hexadecimal bytes, or decimal byte data.',
+    category: 'Developer & data tools',
+    icon: '✓',
+    href: '/tools/checksum-calculator/',
+    component: 'ChecksumCalculator',
+    purpose: 'Generate or validate checksums, CRC values, and Luhn check digits',
+    seoTitle: 'Checksum Calculator | CRC, Modbus & Luhn Check Digits',
+    seoDescription:
+      'Calculate CRC-16 Modbus, CRC-16 CCITT, CRC-32, and Luhn check digits from text or byte data. Verify data integrity with a free checksum tool.',
+  },
+  {
+    id: 'convergence-calculator',
+    title: 'Convergence Calculator',
+    description:
+      'Analyze common sequences and infinite series to determine convergence, divergence, and sums where applicable.',
+    category: 'Math & education',
+    icon: '∑',
+    href: '/tools/convergence-calculator/',
+    component: 'ConvergenceCalculator',
+    purpose: 'Test common sequences and series for convergence or divergence',
+    seoTitle: 'Convergence Calculator | Test Sequences & Series',
+    seoDescription:
+      'Check whether geometric, p-series, alternating, and custom sequences or infinite series converge or diverge. View the test and explanation.',
+  },
+  {
+    id: 'interval-of-convergence-calculator',
+    title: 'Interval Of Convergence Calculator',
+    description:
+      'Find the radius and interval of convergence for common power series, including endpoint checks.',
+    category: 'Math & education',
+    icon: '∞',
+    href: '/tools/interval-of-convergence-calculator/',
+    component: 'IntervalOfConvergenceCalculator',
+    purpose: 'Find a power series radius and interval of convergence with endpoint results',
+    seoTitle: 'Interval of Convergence Calculator | Radius & Endpoints',
+    seoDescription:
+      'Calculate the radius and interval of convergence for common power series. Check endpoint behavior and see interval notation with this free tool.',
+  },
+  {
+    id: 'series-convergence-calculator',
+    title: 'Series Convergence Calculator',
+    description:
+      'Test geometric, p-series, alternating, telescoping, and custom infinite series for convergence.',
+    category: 'Math & education',
+    icon: 'Σ',
+    href: '/tools/series-convergence-calculator/',
+    component: 'SeriesConvergenceCalculator',
+    purpose: 'Check whether an infinite series converges absolutely, conditionally, or diverges',
+    seoTitle: 'Series Convergence Calculator | Infinite Series Tests',
+    seoDescription:
+      'Analyze geometric, p-series, alternating, telescoping, and custom infinite series. Determine absolute or conditional convergence, divergence, and sums when available.',
+  },
+  {
     id: 'student-finance-repayment-calculator',
     title: 'Student Finance Repayment Calculator',
     description:
