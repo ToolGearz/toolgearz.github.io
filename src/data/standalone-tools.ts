@@ -15,6 +15,76 @@ export interface StandaloneTool {
 // Keep newest standalone routes first.
 export const standaloneToolsNewestFirst: StandaloneTool[] = [
   {
+    id: 'reduced-echelon-form-calculator',
+    title: 'Reduced Echelon Form Calculator',
+    description:
+      'Convert a matrix to reduced row echelon form using Gauss-Jordan elimination and review each row operation.',
+    category: 'Math & education',
+    icon: '▦',
+    href: '/tools/reduced-echelon-form-calculator/',
+    component: 'ReducedEchelonFormCalculator',
+    purpose: 'Find the reduced row echelon form (RREF) of a matrix and inspect the solution steps',
+    seoTitle: 'Reduced Echelon Form Calculator | RREF Matrix Solver',
+    seoDescription:
+      'Calculate the reduced row echelon form of 2×2, 2×3, 3×3, and 3×4 matrices. Follow Gauss-Jordan row operations, pivots, rank, and consistency.',
+  },
+  {
+    id: 'probability-distribution-calculator',
+    title: 'Probability Distribution Calculator',
+    description:
+      'Calculate probabilities and statistics for binomial, Poisson, and normal distributions.',
+    category: 'Math & education',
+    icon: 'P(x)',
+    href: '/tools/probability-distribution-calculator/',
+    component: 'ProbabilityDistributionCalculator',
+    purpose: 'Find probability values, cumulative probabilities, mean, variance, and standard deviation',
+    seoTitle: 'Probability Distribution Calculator | Binomial, Poisson & Normal',
+    seoDescription:
+      'Calculate binomial, Poisson, and normal distribution probabilities, including P(X = k), cumulative probability, mean, variance, and standard deviation.',
+  },
+  {
+    id: 'dividend-tax-calculator',
+    title: 'Dividend Tax Calculator',
+    description:
+      'Estimate US tax on qualified and ordinary dividends, with federal brackets, state tax, and optional NIIT.',
+    category: 'Finance & tax',
+    icon: '$',
+    href: '/tools/dividend-tax-calculator/',
+    component: 'DividendTaxCalculator',
+    purpose: 'Estimate federal and state taxes on qualified and ordinary dividend income',
+    seoTitle: 'Dividend Tax Calculator | Qualified Dividends & NIIT',
+    seoDescription:
+      'Estimate US tax on qualified and ordinary dividends using 2025 federal brackets, filing status, state tax, and optional Net Investment Income Tax.',
+  },
+  {
+    id: 'discriminant-calculator',
+    title: 'Discriminant Calculator',
+    description:
+      'Calculate the discriminant of a quadratic equation and determine the nature of its roots.',
+    category: 'Math & education',
+    icon: 'Δ',
+    href: '/tools/discriminant-calculator/',
+    component: 'DiscriminantCalculator',
+    purpose: 'Calculate Δ = b² − 4ac to classify quadratic roots as real or complex',
+    seoTitle: 'Discriminant Calculator | Quadratic Roots & Formula',
+    seoDescription:
+      'Find the discriminant of ax² + bx + c and classify its roots as distinct real, repeated, or complex. Includes roots, vertex, and calculation steps.',
+  },
+  {
+    id: 'critical-point-calculator',
+    title: 'Critical Point Calculator',
+    description:
+      'Find and classify critical points of cubic, quadratic, linear, and constant polynomial functions.',
+    category: 'Math & education',
+    icon: 'f′(x)',
+    href: '/tools/critical-point-calculator/',
+    component: 'CriticalPointCalculator',
+    purpose: 'Find local maxima, minima, and stationary inflection points of a polynomial',
+    seoTitle: 'Critical Point Calculator | Find Local Maxima & Minima',
+    seoDescription:
+      'Find critical points of a polynomial by solving f′(x) = 0. Calculate coordinates, classify local maxima and minima, and view derivative steps.',
+  },
+  {
     id: 'binary-addition-calculator',
     title: 'Binary Addition Calculator',
     description:
