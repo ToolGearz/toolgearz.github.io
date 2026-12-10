@@ -15,6 +15,76 @@ export interface StandaloneTool {
 // Keep newest standalone routes first.
 export const standaloneToolsNewestFirst: StandaloneTool[] = [
   {
+    id: 'free-percentage-to-gpa-calculator-online-private-gpa-conversion',
+    title: 'Free Percentage to GPA Calculator Online | Private Grade Conversion',
+    description:
+      'Convert a percentage grade to GPA across common 4.0, 4.3, and weighted 5.0 grading scales. Calculations run in your browser.',
+    category: 'Education & careers',
+    icon: 'GPA',
+    href: '/tools/free-percentage-to-gpa-calculator-online-private-gpa-conversion/',
+    component: 'PercentageToGpaCalculator',
+    purpose: 'Convert percentage grades to GPA and compare common grading scales safely in your browser',
+    seoTitle: 'Free Percentage to GPA Calculator Online | Private Grade Conversion',
+    seoDescription:
+      'Safely convert percentage grades to GPA online using 4.0, 4.3, or weighted 5.0 scales. Compare letter grades and calculate credit-weighted GPA in your browser.',
+  },
+  {
+    id: 'free-gradient-calculator-online-slope-rise-over-run-private',
+    title: 'Free Gradient Calculator Online | Slope and Rise Over Run',
+    description:
+      'Calculate gradient from two points, rise over run, terrain slope, or a two-variable function. Results are calculated in your browser.',
+    category: 'Math & education',
+    icon: '∇',
+    href: '/tools/free-gradient-calculator-online-slope-rise-over-run-private/',
+    component: 'GradientCalculator',
+    purpose: 'Find slope, gradient percentage, rise over run, or a function gradient locally',
+    seoTitle: 'Free Gradient Calculator Online | Slope and Rise Over Run',
+    seoDescription:
+      'Calculate gradient from two points, rise over run, slope percentage, or a function vector. A free online calculator that processes your values in your browser.',
+  },
+  {
+    id: 'free-geometric-sequence-calculator-online-nth-term-sum-private',
+    title: 'Free Geometric Sequence Calculator Online | Nth Term and Sum',
+    description:
+      'Find a geometric sequence nth term, finite sum, common ratio, or convergent infinite sum with in-browser calculations.',
+    category: 'Math & education',
+    icon: 'aₙ',
+    href: '/tools/free-geometric-sequence-calculator-online-nth-term-sum-private/',
+    component: 'GeometricSequenceCalculator',
+    purpose: 'Calculate geometric sequence terms, sums, and convergence from the common ratio',
+    seoTitle: 'Free Geometric Sequence Calculator Online | Nth Term and Sum',
+    seoDescription:
+      'Find the nth term, common ratio, finite sum, and infinite sum of a geometric sequence. Check convergence with this free online browser calculator.',
+  },
+  {
+    id: 'free-fourier-series-calculator-online-waveform-analysis-private',
+    title: 'Free Fourier Series Calculator Online | Waveform Analysis',
+    description:
+      'Analyze Fourier series for common waveforms, compare harmonic approximations, and inspect coefficients in your browser.',
+    category: 'Math & education',
+    icon: '∿',
+    href: '/tools/free-fourier-series-calculator-online-waveform-analysis-private/',
+    component: 'FourierSeriesCalculator',
+    purpose: 'Calculate Fourier coefficients and approximate square, sawtooth, triangle, and half-wave signals',
+    seoTitle: 'Free Fourier Series Calculator Online | Waveform Analysis',
+    seoDescription:
+      'Calculate Fourier series coefficients and waveform approximations for square, sawtooth, triangle, and half-wave signals. Explore harmonics with a free online calculator.',
+  },
+  {
+    id: 'free-fibonacci-calculator-online-sequence-golden-ratio-private',
+    title: 'Free Fibonacci Calculator Online | Sequence and Golden Ratio',
+    description:
+      'Calculate Fibonacci and custom-seed sequence numbers, neighboring terms, sums, and golden-ratio convergence in your browser.',
+    category: 'Math & education',
+    icon: 'φ',
+    href: '/tools/free-fibonacci-calculator-online-sequence-golden-ratio-private/',
+    component: 'FibonacciCalculator',
+    purpose: 'Find Fibonacci sequence numbers, cumulative sums, and golden-ratio convergence',
+    seoTitle: 'Free Fibonacci Calculator Online | Sequence and Golden Ratio',
+    seoDescription:
+      'Calculate Fibonacci numbers, previous and next terms, sequence sums, and golden-ratio convergence. Supports custom seeds with private in-browser calculations.',
+  },
+  {
     id: 'reduced-echelon-form-calculator',
     title: 'Reduced Echelon Form Calculator',
     description:
