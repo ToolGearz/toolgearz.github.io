@@ -15,6 +15,20 @@ export interface StandaloneTool {
 // Keep newest standalone routes first.
 export const standaloneToolsNewestFirst: StandaloneTool[] = [
   {
+    id: 'free-pdf-editor-online-private-secure-editing',
+    title: 'Free PDF Editor Online | Private & Secure PDF Editing',
+    description:
+      'Edit PDF text, add annotations and watermarks, convert images to PDF, and export Word-compatible documents. Files are processed locally in your browser.',
+    category: 'Documents & PDF',
+    icon: 'PDF',
+    href: '/tools/free-pdf-editor-online-private-secure-editing/',
+    component: 'FreeOnlinePdfEditor',
+    purpose: 'Edit PDF text, add stamps or watermarks, and convert images or text to PDF privately in your browser',
+    seoTitle: 'Free PDF Editor Online | Private & Secure PDF Editing Tool',
+    seoDescription:
+      'Use this free PDF editor online to add text, stamps, headers, footers, and watermarks, convert JPG to PDF, and export Word-compatible files. Documents stay in your browser and are not uploaded.',
+  },
+  {
     id: 'free-percentage-to-gpa-calculator-online-private-gpa-conversion',
     title: 'Free Percentage to GPA Calculator Online | Private Grade Conversion',
     description:
