@@ -15,6 +15,118 @@ export interface StandaloneTool {
 // Keep newest standalone routes first.
 export const standaloneToolsNewestFirst: StandaloneTool[] = [
   {
+    id: 'free-online-projectile-motion-calculator-for-range-height-flight-time',
+    title: 'Free Online Projectile Motion Calculator for Range, Height & Flight Time',
+    description:
+      'Calculate projectile trajectory, maximum height, flight time, and horizontal range from launch speed and angle.',
+    category: 'Physics & education',
+    icon: '↗',
+    href: '/tools/free-online-projectile-motion-calculator-for-range-height-flight-time/',
+    component: 'ProjectileMotionCalculator',
+    purpose: 'Find projectile motion range, peak height, and time in flight from launch conditions',
+    seoTitle: 'Free Online Projectile Motion Calculator for Range, Height & Flight Time',
+    seoDescription:
+      'Use this free online projectile motion calculator to find horizontal range, maximum height, and flight time from launch velocity, angle, and gravity.',
+  },
+  {
+    id: 'free-online-step-by-step-algebra-equation-solver',
+    title: 'Free Online Step-by-Step Algebra Equation Solver',
+    description:
+      'Solve linear and quadratic equations and linear inequalities with a clear, step-by-step explanation.',
+    category: 'Math & education',
+    icon: 'x=',
+    href: '/tools/free-online-step-by-step-algebra-equation-solver/',
+    component: 'MathpapaCalculator',
+    purpose: 'Solve algebra equations and inequalities step by step, with root and solution checks',
+    seoTitle: 'Free Online Algebra Equation Solver with Step-by-Step Solutions',
+    seoDescription:
+      'Solve linear equations, quadratic equations, and inequalities online with clear steps, exact roots, and answer verification in this free algebra calculator.',
+  },
+  {
+    id: 'free-online-maclaurin-series-expansion-calculator',
+    title: 'Free Online Maclaurin Series Expansion Calculator',
+    description:
+      'Find Maclaurin polynomial expansions and approximate function values using Taylor series centered at zero.',
+    category: 'Math & education',
+    icon: 'Σ',
+    href: '/tools/free-online-maclaurin-series-expansion-calculator/',
+    component: 'MaclaurinSeriesCalculator',
+    purpose: 'Expand common functions as Maclaurin polynomials and inspect approximation terms',
+    seoTitle: 'Free Online Maclaurin Series Calculator for Polynomial Expansion',
+    seoDescription:
+      'Calculate Maclaurin series expansions for common functions, view polynomial terms, and estimate function values with this free online series calculator.',
+  },
+  {
+    id: 'free-online-square-meter-area-calculator-for-flooring-and-material-cost',
+    title: 'Free Online Square Meter Area Calculator for Flooring & Material Cost',
+    description:
+      'Calculate area in square meters for multiple rooms or zones, add a material waste allowance, and estimate project costs.',
+    category: 'Home & construction',
+    icon: 'm²',
+    href: '/tools/free-online-square-meter-area-calculator-for-flooring-and-material-cost/',
+    component: 'M2Calculator',
+    purpose: 'Calculate square meter floor area, material allowance, unit conversions, and estimated cost',
+    seoTitle: 'Free Online M2 Calculator for Square Meter Area & Flooring Cost',
+    seoDescription:
+      'Use this free online m2 calculator to measure room and floor area in square meters, add tile or flooring waste, convert units, and estimate material cost.',
+  },
+  {
+    id: 'free-online-log-base-2-calculator-for-binary-logarithms',
+    title: 'Free Online Log Base 2 Calculator for Binary Logarithms',
+    description:
+      'Calculate the base-2 logarithm of a positive number and review the equivalent exponential relationship.',
+    category: 'Math & education',
+    icon: 'log₂',
+    href: '/tools/free-online-log-base-2-calculator-for-binary-logarithms/',
+    component: 'Log2Calculator',
+    purpose: 'Find log₂(x) and see the power of two represented by the result',
+    seoTitle: 'Free Online Log Base 2 Calculator | Calculate log₂(x)',
+    seoDescription:
+      'Calculate log base 2 online for any positive input. Find the binary logarithm, power-of-two relationship, and step-by-step result with this free calculator.',
+  },
+  {
+    id: 'free-online-linear-programming-optimization-calculator',
+    title: 'Free Online Linear Programming Optimization Calculator',
+    description:
+      'Optimize a linear objective function subject to constraints and inspect feasible regions and solution steps.',
+    category: 'Math & education',
+    icon: 'LP',
+    href: '/tools/free-online-linear-programming-optimization-calculator/',
+    component: 'LinearProgrammingCalculator',
+    purpose: 'Maximize or minimize a linear objective under entered constraints',
+    seoTitle: 'Free Online Linear Programming Calculator for Optimization',
+    seoDescription:
+      'Solve linear programming optimization problems online. Enter an objective function and constraints to find feasible solutions and the maximum or minimum value.',
+  },
+  {
+    id: 'free-online-hyperbola-equation-and-graph-calculator',
+    title: 'Free Online Hyperbola Equation and Graph Calculator',
+    description:
+      'Analyze a hyperbola equation and calculate its center, vertices, foci, asymptotes, and graph features.',
+    category: 'Math & education',
+    icon: '𝒙²',
+    href: '/tools/free-online-hyperbola-equation-and-graph-calculator/',
+    component: 'HyperbolaCalculator',
+    purpose: 'Find and visualize a hyperbola center, vertices, foci, and asymptotes',
+    seoTitle: 'Free Online Hyperbola Calculator for Equation, Foci & Graph',
+    seoDescription:
+      'Calculate hyperbola center, vertices, foci, asymptotes, and key graph properties from its equation with this free online conic-section calculator.',
+  },
+  {
+    id: 'free-online-gram-schmidt-orthogonalization-calculator',
+    title: 'Free Online Gram-Schmidt Orthogonalization Calculator',
+    description:
+      'Apply the Gram-Schmidt process to vectors to find an orthogonal or orthonormal basis with step-by-step working.',
+    category: 'Math & education',
+    icon: '⊥',
+    href: '/tools/free-online-gram-schmidt-orthogonalization-calculator/',
+    component: 'GramSchmidtCalculator',
+    purpose: 'Orthogonalize vectors and construct an orthonormal basis using Gram-Schmidt',
+    seoTitle: 'Free Online Gram-Schmidt Calculator for Orthogonal Vectors',
+    seoDescription:
+      'Use this free online Gram-Schmidt calculator to orthogonalize vectors, find an orthonormal basis, and inspect projection steps and vector calculations.',
+  },
+  {
     id: 'free-pdf-editor-online-private-secure-editing',
     title: 'Free PDF Editor Online | Private & Secure PDF Editing',
     description:
