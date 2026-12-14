@@ -1,12 +1,14 @@
 ---
 import { siteConfig } from '../data/site';
 import { standaloneToolsNewestFirst } from '../data/standalone-tools';
+import RelatedTools from './RelatedTools.astro';
 import SocialLinks from './SocialLinks.astro';
 
 const newestFooterTools = standaloneToolsNewestFirst.slice(0, 6);
 ---
 
 <footer class="site-footer">
+  <RelatedTools />
   <div class="footer-shell">
     <div class="footer-column footer-brand">
       <a class="brand" href="/">

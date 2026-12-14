@@ -15,6 +15,90 @@ export interface StandaloneTool {
 // Keep newest standalone routes first.
 export const standaloneToolsNewestFirst: StandaloneTool[] = [
   {
+    id: 'free-online-trapezoidal-rule-integration-calculator-area-under-curve',
+    title: 'Free Online Trapezoidal Rule Calculator for Definite Integrals',
+    description:
+      'Approximate a definite integral with the trapezoidal rule, compare subdivisions, and inspect the calculation steps.',
+    category: 'Math & education',
+    icon: '∫',
+    href: '/tools/free-online-trapezoidal-rule-integration-calculator-area-under-curve/',
+    component: 'TrapezoidalRuleCalculator',
+    purpose: 'Estimate definite integrals and area under a curve using trapezoidal approximations',
+    seoTitle: 'Free Online Trapezoidal Rule Calculator for Definite Integrals',
+    seoDescription:
+      'Calculate a definite integral with the composite trapezoidal rule. Enter a function, interval, and number of subintervals to estimate area under the curve and view the steps.',
+  },
+  {
+    id: 'free-online-resolution-calculator-pixels-dpi-aspect-ratio',
+    title: 'Free Online Resolution Calculator for Pixels, DPI & Aspect Ratio',
+    description:
+      'Calculate image and screen resolution, megapixels, aspect ratio, pixel density, and print dimensions.',
+    category: 'Design & display',
+    icon: 'px',
+    href: '/tools/free-online-resolution-calculator-pixels-dpi-aspect-ratio/',
+    component: 'ResolutionCalculator',
+    purpose: 'Convert pixel dimensions into megapixels, aspect ratio, PPI, and physical print size',
+    seoTitle: 'Free Online Resolution Calculator for Pixels, DPI & Aspect Ratio',
+    seoDescription:
+      'Use this free online resolution calculator to find megapixels, aspect ratio, screen size, PPI or DPI, and print dimensions from image pixel width and height.',
+  },
+  {
+    id: 'free-online-ratio-test-calculator-for-series-convergence',
+    title: 'Free Online Ratio Test Calculator for Series Convergence',
+    description:
+      'Apply the ratio test to a sequence of terms and determine whether an infinite series converges or diverges.',
+    category: 'Math & education',
+    icon: 'aₙ₊₁/aₙ',
+    href: '/tools/free-online-ratio-test-calculator-for-series-convergence/',
+    component: 'RatioTestCalculator',
+    purpose: 'Evaluate the ratio test limit to assess absolute convergence or divergence of a series',
+    seoTitle: 'Free Online Ratio Test Calculator for Series Convergence',
+    seoDescription:
+      'Check an infinite series with the ratio test. Calculate the term ratio and limit, then see whether the test indicates absolute convergence, divergence, or is inconclusive.',
+  },
+  {
+    id: 'free-online-power-series-radius-and-interval-convergence-calculator',
+    title: 'Free Online Power Series Calculator for Radius & Interval of Convergence',
+    description:
+      'Analyze a power series to find its radius and interval of convergence and check endpoint behavior.',
+    category: 'Math & education',
+    icon: 'Σ',
+    href: '/tools/free-online-power-series-radius-and-interval-convergence-calculator/',
+    component: 'PowerSeriesCalculator',
+    purpose: 'Find a power series radius and interval of convergence, including endpoint checks',
+    seoTitle: 'Free Online Power Series Calculator for Radius & Interval of Convergence',
+    seoDescription:
+      'Calculate the radius and interval of convergence for a power series, test its endpoints, and review the ratio-test steps with this free online calculator.',
+  },
+  {
+    id: 'free-online-population-variance-and-standard-deviation-calculator',
+    title: 'Free Online Population Variance & Standard Deviation Calculator',
+    description:
+      'Calculate population variance, standard deviation, mean, and related summary statistics from a data set.',
+    category: 'Math & statistics',
+    icon: 'σ²',
+    href: '/tools/free-online-population-variance-and-standard-deviation-calculator/',
+    component: 'PopulationVarianceCalculator',
+    purpose: 'Calculate population variance and standard deviation from all values in a data set',
+    seoTitle: 'Free Online Population Variance and Standard Deviation Calculator',
+    seoDescription:
+      'Find population variance, population standard deviation, mean, and deviations for a list of values. Enter a full data set for a clear, step-by-step calculation.',
+  },
+  {
+    id: 'free-online-parabola-equation-graph-vertex-and-focus-calculator',
+    title: 'Free Online Parabola Calculator for Equation, Graph, Vertex & Focus',
+    description:
+      'Analyze a parabola equation and calculate its vertex, focus, directrix, axis of symmetry, and graph.',
+    category: 'Math & education',
+    icon: 'y²',
+    href: '/tools/free-online-parabola-equation-graph-vertex-and-focus-calculator/',
+    component: 'ParabolaCalculator',
+    purpose: 'Find and graph a parabola’s vertex, focus, directrix, and axis of symmetry',
+    seoTitle: 'Free Online Parabola Calculator for Equation, Vertex & Focus',
+    seoDescription:
+      'Calculate a parabola’s vertex, focus, directrix, axis of symmetry, and key graph features from its equation with this free online conic calculator.',
+  },
+  {
     id: 'free-online-projectile-motion-calculator-for-range-height-flight-time',
     title: 'Free Online Projectile Motion Calculator for Range, Height & Flight Time',
     description:

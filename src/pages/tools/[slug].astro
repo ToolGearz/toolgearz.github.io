@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
 import ToolGuide from '../../components/ToolGuide.astro';
+import ToolVariants from '../../components/ToolVariants.astro';
 import ToolComponentRenderer from '../../components/ToolComponentRenderer';
 import { tools, type Tool } from '../../data/tools';
 import { standaloneToolsNewestFirst, type StandaloneTool } from '../../data/standalone-tools';
@@ -104,6 +105,7 @@ if (tool && !guide) {
       </header>
       <ToolComponentRenderer client:load component={componentTool.component} />
       {guide && <ToolGuide toolId={componentTool.id} guide={guide} />}
+      <ToolVariants toolId={componentTool.id} />
     </main>
   ) : tool ? (
   <main class="mx-auto w-[min(900px,calc(100%-2rem))] pb-12">

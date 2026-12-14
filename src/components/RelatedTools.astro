@@ -1,0 +1,180 @@
+---
+import { standaloneToolsNewestFirst } from '../data/standalone-tools';
+import { tools } from '../data/tools';
+import { mathToolVariants } from '../data/variants/math-tools';
+import { getToolIdBySlug, getToolPath } from '../utils/tool-url';
+
+const segments = Astro.url.pathname.split('/').filter(Boolean);
+const slug = segments[0] === 'tools' ? segments[1] : segments[0];
+const variantToolId =
+  segments[0] === 'tools' && segments[1] === 'variants'
+    ? mathToolVariants.find(({ slug: variantSlug }) => variantSlug === segments[2])?.toolId
+    : undefined;
+const standardToolId = slug ? getToolIdBySlug(slug) : undefined;
+const currentToolId =
+  variantToolId ?? standaloneToolsNewestFirst.find(({ id }) => id === slug)?.id ?? standardToolId;
+
+const catalog = [
+  ...standaloneToolsNewestFirst.map(({ id, title, href, category }) => ({
+    id,
+    title,
+    href,
+    category,
+  })),
+  ...tools.map(({ id, title, category }) => ({
+    id,
+    title,
+    href: getToolPath(id),
+    category,
+  })),
+];
+const currentTool = catalog.find(({ id }) => id === currentToolId);
+
+const relatedToolIds: Record<string, string[]> = {
+  'free-online-trapezoidal-rule-integration-calculator-area-under-curve': [
+    'free-online-power-series-radius-and-interval-convergence-calculator',
+    'free-online-ratio-test-calculator-for-series-convergence',
+    'free-online-maclaurin-series-expansion-calculator',
+    'series-convergence-calculator',
+    'convergence-calculator',
+  ],
+  'free-online-resolution-calculator-pixels-dpi-aspect-ratio': [
+    'image-website-compressor',
+    'image-compressor',
+    'free-online-square-meter-area-calculator-for-flooring-and-material-cost',
+    'color-converter',
+  ],
+  'free-online-ratio-test-calculator-for-series-convergence': [
+    'free-online-power-series-radius-and-interval-convergence-calculator',
+    'series-convergence-calculator',
+    'convergence-calculator',
+    'free-online-maclaurin-series-expansion-calculator',
+    'interval-of-convergence-calculator',
+  ],
+  'free-online-power-series-radius-and-interval-convergence-calculator': [
+    'free-online-ratio-test-calculator-for-series-convergence',
+    'free-online-maclaurin-series-expansion-calculator',
+    'series-convergence-calculator',
+    'convergence-calculator',
+    'interval-of-convergence-calculator',
+  ],
+  'free-online-population-variance-and-standard-deviation-calculator': [
+    'probability-distribution-calculator',
+    'simultaneous-equations-calculator',
+    'free-online-linear-programming-optimization-calculator',
+    'free-online-m2-calculator-for-square-meter-area-and-flooring-cost',
+  ],
+  'free-online-parabola-equation-graph-vertex-and-focus-calculator': [
+    'discriminant-calculator',
+    'critical-point-calculator',
+    'free-online-hyperbola-equation-and-graph-calculator',
+    'free-online-step-by-step-algebra-equation-solver',
+    'simultaneous-equations-calculator',
+  ],
+};
+
+const preferredIds = currentToolId ? relatedToolIds[currentToolId] ?? [] : [];
+const preferred = preferredIds
+  .map((id) => catalog.find((item) => item.id === id))
+  .filter((item) => item && item.id !== currentToolId);
+const byCategory = currentTool
+  ? catalog.filter(
+      (item) => item.category === currentTool.category && item.id !== currentToolId,
+    )
+  : [];
+const fallback = catalog.filter((item) => item.id !== currentToolId);
+const relatedTools = [...new Map([...preferred, ...byCategory, ...fallback]
+  .filter((item): item is (typeof catalog)[number] => Boolean(item))
+  .map((item) => [item.id, item])).values()].slice(0, 6);
+---
+
+{currentTool && relatedTools.length > 0 && (
+  <section class="related-tools" aria-labelledby="related-tools-heading">
+    <div class="related-tools-inner">
+      <div>
+        <p class="related-tools-eyebrow">Continue exploring</p>
+        <h2 id="related-tools-heading">Related tools</h2>
+      </div>
+      <nav aria-label="Related tools">
+        {relatedTools.map((tool) => <a href={tool.href}>{tool.title}<span aria-hidden="true">→</span></a>)}
+      </nav>
+    </div>
+  </section>
+)}
+
+<style>
+  .related-tools {
+    width: min(1180px, calc(100% - 1rem));
+    margin: 0 auto 2.5rem;
+    padding: 1.5rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 1.25rem;
+    background: rgba(255, 255, 255, 0.82);
+  }
+
+  .related-tools-inner {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  .related-tools-eyebrow {
+    margin: 0 0 0.25rem;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .related-tools h2 {
+    margin: 0;
+    color: #0f172a;
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+
+  .related-tools nav {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 0.5rem;
+    max-width: 760px;
+  }
+
+  .related-tools a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.75rem;
+    color: #3730a3;
+    font-size: 0.83rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .related-tools a:hover {
+    background: #eef2ff;
+    color: #1e1b4b;
+  }
+
+  .related-tools a:focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 700px) {
+    .related-tools-inner {
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .related-tools nav {
+      width: 100%;
+    }
+  }
+</style>

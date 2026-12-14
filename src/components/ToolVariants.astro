@@ -1,0 +1,23 @@
+---
+import { mathToolVariants } from '../data/variants/math-tools';
+
+const { toolId } = Astro.props as { toolId: string };
+const variants = mathToolVariants.filter((variant) => variant.toolId === toolId);
+---
+
+{variants.length > 0 && (
+  <section class="mx-auto mt-10 w-[min(1000px,calc(100%-2rem))]" aria-labelledby="tool-variants-heading">
+    <h2 id="tool-variants-heading" class="mb-4 text-xl font-extrabold text-slate-950">Focused calculator guides</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {variants.map((variant) => (
+        <a
+          href={`/tools/variants/${variant.slug}/`}
+          class="group rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-300 hover:shadow-sm"
+        >
+          <h3 class="m-0 text-base font-bold text-indigo-900 group-hover:text-indigo-700">{variant.title}</h3>
+          <p class="mb-0 mt-2 text-sm leading-6 text-slate-600">{variant.description}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+)}
