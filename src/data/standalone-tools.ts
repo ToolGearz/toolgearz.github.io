@@ -15,6 +15,20 @@ export interface StandaloneTool {
 // Keep newest standalone routes first.
 export const standaloneToolsNewestFirst: StandaloneTool[] = [
   {
+    id: 'shopify-markets-multi-currency-bundle-discount-profit-calculator',
+    title: 'Free Online Shopify Markets Bundle Profit Calculator for Multi-Currency Discounts',
+    description:
+      'Estimate landed profit and margin for international Shopify bundle discounts after currency conversion, price rounding, payment fees, duties, and fulfillment costs.',
+    category: 'E-commerce & business',
+    icon: '🌐',
+    href: '/tools/shopify-markets-multi-currency-bundle-discount-profit-calculator/',
+    component: 'ShopifyMarketsBundleProfitCalculator',
+    purpose: 'Calculate cross-border bundle profit, discount margin, and the minimum profitable order quantity',
+    seoTitle: 'Free Online Shopify Markets Bundle Profit Calculator | Multi-Currency Discount Margin',
+    seoDescription:
+      'Use this free online Shopify Markets bundle profit calculator to estimate landed profit after exchange-rate buffers, currency rounding, cross-border payment fees, duty or VAT, and shipping. Compare discount tiers and find the minimum profitable bundle quantity.',
+  },
+  {
     id: 'free-online-trapezoidal-rule-integration-calculator-area-under-curve',
     title: 'Free Online Trapezoidal Rule Calculator for Definite Integrals',
     description:
