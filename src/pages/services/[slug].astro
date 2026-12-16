@@ -2,7 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Navbar from '../../components/Navbar.astro';
 import Footer from '../../components/Footer.astro';
-import { servicePages, siteConfig } from '../../data/site';
+import { liveDemoProjects, servicePages } from '../../data/site';
 
 export const prerender = true;
 
@@ -11,6 +11,9 @@ export function getStaticPaths() {
 }
 
 const { service } = Astro.props;
+const serviceDemos = liveDemoProjects.filter(({ serviceSlugs }) =>
+  serviceSlugs.includes(service.slug),
+);
 ---
 
 <Layout title={`${service.title} | ToolGearz`} description={service.summary} url={`/services/${service.slug}/`}>
@@ -49,6 +52,27 @@ const { service } = Astro.props;
         ))}
       </div>
     </section>
+
+    {serviceDemos.length > 0 && (
+      <section class="section-shell service-demos" aria-labelledby="service-demos-heading">
+        <p class="eyebrow">Live examples</p>
+        <h2 id="service-demos-heading">Related website demos</h2>
+        <p class="demo-intro">Explore live demonstrations relevant to {service.title.toLowerCase()}.</p>
+        <div class="demo-grid">
+          {serviceDemos.map((demo) => (
+            <article class="demo-card">
+              <div class="demo-thumb" style={{ background: `linear-gradient(135deg, ${demo.accent}, #0f172a)` }}></div>
+              <div class="demo-body">
+                <span class="tag">{demo.tag}</span>
+                <h3>{demo.title}</h3>
+                <p>{demo.description}</p>
+                <a href={demo.url} target="_blank" rel="noopener noreferrer">Open live demo <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
 
     <section class="section-shell">
       <p class="eyebrow">FAQs</p>
@@ -99,6 +123,51 @@ const { service } = Astro.props;
     width: min(1180px, calc(100% - 2rem));
     margin: 0 auto;
     padding-top: 3rem;
+  }
+
+  .demo-intro {
+    margin: -0.5rem 0 1.25rem;
+    color: var(--muted);
+  }
+
+  .demo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .demo-card {
+    display: grid;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .demo-thumb {
+    min-height: 120px;
+  }
+
+  .demo-body {
+    padding: 1.25rem;
+  }
+
+  .demo-body h3 {
+    margin: 0.9rem 0 0.55rem;
+    font-size: 1.2rem;
+  }
+
+  .demo-body p {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .demo-body a {
+    display: inline-flex;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    font-weight: 700;
   }
 
   .grid-2 {
@@ -211,6 +280,7 @@ const { service } = Astro.props;
 
   @media (max-width: 860px) {
     .grid-2,
+    .demo-grid,
     .process-grid,
     .related-grid {
       grid-template-columns: 1fr;

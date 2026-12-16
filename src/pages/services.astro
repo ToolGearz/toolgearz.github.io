@@ -4,7 +4,7 @@ import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
 import SectionHeader from '../components/SectionHeader.astro';
 import ContactCta from '../components/ContactCta.astro';
-import { servicePages, siteConfig } from '../data/site';
+import { liveDemoProjects, servicePages } from '../data/site';
 
 export const prerender = true;
 ---
@@ -27,6 +27,23 @@ export const prerender = true;
             <h3>{service.title}</h3>
             <p>{service.summary}</p>
             <a href={`/services/${service.slug}/`}>Explore service →</a>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="section-shell live-demos">
+      <SectionHeader eyebrow="Selected work" title="Live website demos" intro="Explore live examples across restaurants, retail, property, fitness, tailoring, and portfolio websites." />
+      <div class="demo-grid">
+        {liveDemoProjects.map((demo) => (
+          <article class="demo-card">
+            <div class="demo-thumb" style={{ background: `linear-gradient(135deg, ${demo.accent}, #0f172a)` }}></div>
+            <div class="demo-body">
+              <span class="tag">{demo.tag}</span>
+              <h3>{demo.title}</h3>
+              <p>{demo.description}</p>
+              <a href={demo.url} target="_blank" rel="noopener noreferrer">Open live demo <span aria-hidden="true">↗</span></a>
+            </div>
           </article>
         ))}
       </div>
@@ -120,6 +137,46 @@ export const prerender = true;
     font-weight: 700;
   }
 
+  .demo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .demo-card {
+    display: grid;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .demo-thumb {
+    min-height: 120px;
+  }
+
+  .demo-body {
+    padding: 1.25rem;
+  }
+
+  .demo-body h3 {
+    margin: 0.9rem 0 0.55rem;
+    font-size: 1.2rem;
+  }
+
+  .demo-body p {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .demo-body a {
+    display: inline-flex;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    font-weight: 700;
+  }
+
   .process-panel {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -171,6 +228,7 @@ export const prerender = true;
 
   @media (max-width: 960px) {
     .service-grid,
+    .demo-grid,
     .process-panel {
       grid-template-columns: 1fr 1fr;
     }
@@ -178,6 +236,7 @@ export const prerender = true;
 
   @media (max-width: 720px) {
     .service-grid,
+    .demo-grid,
     .process-panel {
       grid-template-columns: 1fr;
     }

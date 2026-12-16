@@ -363,6 +363,85 @@ export const demoProjects = [
   },
 ];
 
+export const liveDemoProjects = [
+  {
+    title: 'Aurum & Co. Luxury Real Estate',
+    tag: 'Real Estate Website',
+    category: 'Websites',
+    description:
+      'A property brand showcase featuring architectural imagery and luxury listings across international markets.',
+    url: 'https://aurumandcoo.netlify.app/',
+    accent: '#7c5c37',
+    serviceSlugs: ['website-development', 'website-sales-improvement'],
+  },
+  {
+    title: 'Zafran House Restaurant — SaaS Concept',
+    tag: 'Restaurant Website',
+    category: 'Websites',
+    description:
+      'A contemporary Pakistani restaurant showcase highlighting its menu, brand story, and guest experience.',
+    url: 'https://mzh-saas-restaurant.netlify.app/',
+    accent: '#9a3412',
+    serviceSlugs: ['website-development', 'website-sales-improvement'],
+  },
+  {
+    title: 'Zafran House Restaurant — Alternate Design',
+    tag: 'Restaurant Website',
+    category: 'Websites',
+    description:
+      'An alternate restaurant website direction for a modern Pakistani kitchen, with a distinct visual presentation.',
+    url: 'https://mzh-restaurant-2.netlify.app/',
+    accent: '#166534',
+    serviceSlugs: ['website-development', 'website-sales-improvement'],
+  },
+  {
+    title: 'MZH Developer Portfolio',
+    tag: 'Portfolio Website',
+    category: 'Websites',
+    description:
+      'A personal developer portfolio presenting services, selected work, and direct links to live website demos.',
+    url: 'https://me-mzh.netlify.app/',
+    accent: '#1e3a8a',
+    serviceSlugs: ['website-development', 'software-development'],
+  },
+  {
+    title: 'Darzi & Co. Bespoke Tailoring',
+    tag: 'Tailoring Website',
+    category: 'Websites',
+    description:
+      'A made-to-measure tailoring showcase for bespoke suits, waistcoats, sherwanis, and dress shirts.',
+    url: 'https://darzi-co-mzh.netlify.app/',
+    accent: '#713f12',
+    serviceSlugs: ['website-development', 'website-sales-improvement'],
+  },
+  {
+    title: 'Voltage Athletic Club',
+    tag: 'Fitness Website',
+    category: 'Websites',
+    description:
+      'An athletic club and fitness studio concept featuring class schedules, facility information, and membership-focused content.',
+    url: 'https://voltage-athletic-club.netlify.app/',
+    accent: '#be123c',
+    serviceSlugs: ['website-development', 'website-sales-improvement'],
+  },
+  {
+    title: 'Taar Studio Clothing Store',
+    tag: 'Clothing Storefront',
+    category: 'E-commerce',
+    description:
+      'An editorial storefront concept for a contemporary clothing label blending streetwear and modern eastern wear.',
+    url: 'https://mzh-clothing.netlify.app/',
+    accent: '#6d28d9',
+    serviceSlugs: [
+      'website-development',
+      'website-sales-improvement',
+      'shopify-store-development',
+      'shopify-product-listing-and-seo',
+      'social-media-content-for-shops',
+    ],
+  },
+];
+
 export const portfolioProjects = [
   {
     title: 'Northline Modern Dental',

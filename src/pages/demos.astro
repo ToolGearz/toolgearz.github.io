@@ -3,19 +3,46 @@ import Layout from '../layouts/Layout.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
 import ContactCta from '../components/ContactCta.astro';
-import { demoProjects } from '../data/site';
+import { demoProjects, liveDemoProjects } from '../data/site';
 ---
 
-<Layout title="Website Demos | ToolGearz" description="Explore example website, storefront, product landing, dashboard, and social media demos created by ToolGearz." url="/demos/">
+<Layout title="Live Website Demos & Concepts | ToolGearz" description="Explore live website demos for real estate, restaurants, tailoring, fitness, clothing stores, and more, alongside concept projects by ToolGearz." url="/demos/">
   <Navbar />
   <main>
     <section class="page-top">
       <p class="eyebrow">Website demos</p>
       <h1 class="page-title">Example projects that show how digital experiences can feel clearer and more effective.</h1>
-      <p class="intro">These demo routes showcase fictional projects used to illustrate how ToolGearz approaches website design, UX, conversion improvements, and e-commerce storytelling. Each concept is clearly presented as demo work and can be adapted into a client-ready solution.</p>
+      <p class="intro">Explore live website demonstrations for different industries, plus fictional concept projects that show approaches to website design, user experience, conversion paths, and e-commerce storytelling.</p>
     </section>
 
-    <section class="demo-grid">
+    <section class="live-demo-section" aria-labelledby="live-demos-heading">
+      <div class="section-heading">
+        <p class="eyebrow">Live project showcases</p>
+        <h2 id="live-demos-heading">Websites you can explore</h2>
+        <p>Open each external demo to see its complete responsive experience. These are portfolio demonstrations and should not be mistaken for endorsements or ownership of the businesses shown.</p>
+      </div>
+      <div class="demo-grid">
+        {liveDemoProjects.map((demo) => (
+          <article class="demo-card">
+            <div class="thumb" style={{ background: `linear-gradient(135deg, ${demo.accent}, #0f172a)` }}></div>
+            <div class="body">
+              <span class="tag">{demo.tag}</span>
+              <h2>{demo.title}</h2>
+              <p>{demo.description}</p>
+              <a href={demo.url} target="_blank" rel="noopener noreferrer">Open live demo <span aria-hidden="true">↗</span></a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="concept-demo-section" aria-labelledby="concept-demos-heading">
+      <div class="section-heading">
+        <p class="eyebrow">Concept projects</p>
+        <h2 id="concept-demos-heading">Fictional demo experiences</h2>
+        <p>These locally hosted examples are fictional concepts created to demonstrate layout and content directions.</p>
+      </div>
+      <div class="demo-grid">
       {demoProjects.map((demo) => (
         <article class="demo-card">
           <div class="thumb" style={{ background: demo.accent }}></div>
@@ -27,6 +54,7 @@ import { demoProjects } from '../data/site';
           </div>
         </article>
       ))}
+      </div>
     </section>
 
     <ContactCta title="Need a custom version of one of these concepts?" href="/contact/" />
@@ -64,6 +92,31 @@ import { demoProjects } from '../data/site';
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.5rem;
     padding-top: 2rem;
+  }
+
+  .live-demo-section,
+  .concept-demo-section {
+    padding-top: 2rem;
+  }
+
+  .section-heading {
+    max-width: 760px;
+    margin-bottom: 1.25rem;
+  }
+
+  .section-heading .eyebrow {
+    margin-bottom: 0.4rem;
+  }
+
+  .section-heading h2 {
+    margin: 0;
+    color: var(--text-strong);
+    font-size: clamp(1.8rem, 3vw, 2.4rem);
+  }
+
+  .section-heading > p:last-child {
+    margin: 0.65rem 0 0;
+    color: var(--muted);
   }
 
   .demo-card {
